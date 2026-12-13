@@ -3,9 +3,9 @@
 // screens are the engine's, rendered by @tycheg/reasonr-core with the
 // phone's host. A model change needs no new build of the app.
 import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
-import { BackHandler, Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from "react-native";
+import { BackHandler, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
 import {
-  Api, ApiError, LangContext, ScreenView, detectLang, randomUUID, renderRoot,
+  Api, ApiError, LangContext, ScreenView, languages, randomUUID, renderRoot,
   type Lang, type Login, type Manifest, type Msg, type Registry, type Screen, type ScreenData, type ScreenEnv, type Session, type Value,
 } from "@tycheg/reasonr-core";
 import { labelProps } from "./host";
@@ -60,7 +60,7 @@ export function App({ base, app, primitives, session: initial, shell }: AppProps
   const [stack, setStack] = useState<Place[]>([]);
   const [msgs, setMsgs] = useState<(Msg & { id: number })[]>([]);
   const [problem, setProblem] = useState("");
-  const [lang, setLang] = useState<Lang>(() => detectLang());
+  const [lang, setLang] = useState<Lang>(() => phoneLang());
   const api = useMemo(() => new Api(base, session, lang), [base, session, lang]);
   useEffect(() => {
     api.login().then(setLogin, (e) => setProblem(String(e)));
@@ -120,6 +120,21 @@ export function App({ base, app, primitives, session: initial, shell }: AppProps
   );
 }
 
+/** phoneLang is the phone's language, if the runtime has its texts. */
+function phoneLang(): Lang {
+  const locale = Intl.DateTimeFormat().resolvedOptions().locale ?? "en";
+  const l = locale.slice(0, 2).toLowerCase();
+  return (languages as readonly string[]).includes(l) ? (l as Lang) : "en";
+}
+
+/** The status bar's height on Android, where the app draws under it. */
+const top = Platform.OS === "android" ? (StatusBar.currentHeight ?? 24) : 44;
+
+/** SafeArea keeps the content out from under the status bar. */
+function SafeArea({ children, style, testID }: { children: ReactNode; style?: object; testID?: string }) {
+  return <View testID={testID} style={[{ flex: 1, paddingTop: top }, style]}>{children}</View>;
+}
+
 function Centered({ children }: { children: ReactNode }) {
   return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>{children}</View>;
 }
@@ -160,7 +175,7 @@ function ScreenPage({ env0, place }: { env0: ScreenEnv; place: Place }) {
 
 function DefaultShell({ title, user, canBack, back, messages, content, onLogout }: ShellProps) {
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: tokens.background }}>
+    <SafeArea style={{ backgroundColor: tokens.background }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: tokens.card,
         borderBottomWidth: 1, borderBottomColor: tokens.line }}>
         {canBack && (
@@ -175,7 +190,7 @@ function DefaultShell({ title, user, canBack, back, messages, content, onLogout 
       </View>
       <View style={{ flex: 1 }}>{content}</View>
       {messages}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -190,7 +205,7 @@ function TestLogin({ onLogin }: { onLogin(s: Session): void }) {
       autoCapitalize="none" style={{ borderWidth: 1, borderColor: tokens.line, borderRadius: 8, padding: 10, backgroundColor: tokens.card }} />
   );
   return (
-    <SafeAreaView style={{ flex: 1, justifyContent: "center", padding: 24, gap: 10, backgroundColor: tokens.background }} testID="login">
+    <SafeArea style={{ justifyContent: "center", padding: 24, gap: 10, backgroundColor: tokens.background }} testID="login">
       <Text style={{ fontSize: 18, fontWeight: "600" }}>Sign in as (test mode)</Text>
       {field("login:actor", "Actor: Customer", actor, setActor)}
       {field("login:id", "Identifier", id, setID)}
@@ -201,6 +216,6 @@ function TestLogin({ onLogin }: { onLogin(s: Session): void }) {
         style={{ backgroundColor: tokens.accent, borderRadius: 8, padding: 12 }}>
         <Text style={{ color: "#fff", textAlign: "center" }}>Sign in</Text>
       </Pressable>
-    </SafeAreaView>
+    </SafeArea>
   );
 }

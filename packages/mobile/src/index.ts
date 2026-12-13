@@ -3,6 +3,8 @@
 // implementations get the same properties as the web's (the interfaces of
 // reasonr build --ui-types) and put the rr labels on their elements as the
 // testID and the accessibility label (labelProps).
+import "./crypto";
+
 export * from "@tycheg/reasonr-core";
 export { Auto, labelProps, mobileHost, valueAttr } from "./host";
 export { App, testSession, type AppProps, type ShellProps } from "./App";
