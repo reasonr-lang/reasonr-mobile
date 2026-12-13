@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "ReasonR",
+    "slug": "reasonr-mobile",
+    "scheme": "reasonr",
+    "version": "0.7.5",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.tycheg.reasonr",
+      "usesCleartextTraffic": true
+    },
+    "ios": {
+      "bundleIdentifier": "com.tycheg.reasonr"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "std": [
+    "Button",
+    "Card",
+    "Checkbox",
+    "Confirm",
+    "DateTime",
+    "Edit",
+    "Fields",
+    "Form",
+    "Items",
+    "Link",
+    "List",
+    "Menu",
+    "NumberInput",
+    "Row",
+    "Section",
+    "Select",
+    "Stack",
+    "StateBadge",
+    "Table",
+    "Tag",
+    "Text",
+    "TextInput",
+    "Toolbar"
+  ]
+}

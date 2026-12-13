@@ -1,0 +1,206 @@
+// The mobile app shell (compiler plan 0044): sign-in, the manifest, a stack
+// of screens over the app's menu, a screen with its data, the messages; the
+// screens are the engine's, rendered by @tycheg/reasonr-core with the
+// phone's host. A model change needs no new build of the app.
+import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { BackHandler, Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from "react-native";
+import {
+  Api, ApiError, LangContext, ScreenView, detectLang, randomUUID, renderRoot,
+  type Lang, type Login, type Manifest, type Msg, type Registry, type Screen, type ScreenData, type ScreenEnv, type Session, type Value,
+} from "@tycheg/reasonr-core";
+import { labelProps } from "./host";
+import { tokens } from "./theme";
+
+export interface AppProps {
+  /** The engine's address: http://10.0.2.2:8080 from the Android emulator. */
+  base: string;
+  /** The app of the model. */
+  app: string;
+  /** Primitive implementations: the platform's own over the catalog. */
+  primitives: Registry;
+  /** A session to start with: the test driver's deep link (<scheme>://test/as/…). */
+  session?: Session | null;
+  /** The shell around the content; a header and the content by default. */
+  shell?: ComponentType<ShellProps>;
+}
+
+/** ShellProps are what a platform's shell gets. */
+export interface ShellProps {
+  title: string;
+  user: string;
+  canBack: boolean;
+  back(): void;
+  messages: ReactNode;
+  content: ReactNode;
+  onLogout(): void;
+}
+
+/** A place of the stack: a screen and its parameters; none — the app's menu. */
+interface Place {
+  screen: string;
+  params: Record<string, Value>;
+  after?: string;
+}
+
+/** testSession is the engine's test sign-in as an actor and roles (test mode only). */
+export function testSession(opts: { actor?: string; id?: string; roles?: string[]; tenant?: string; label?: string }): Session {
+  const parts: string[] = [];
+  if (opts.actor && opts.id) parts.push(`actor=${opts.actor}:${opts.id}`);
+  for (const r of opts.roles ?? []) parts.push(`role=${r}`);
+  let auth = "Test " + parts.join(", ");
+  if (opts.tenant) auth += ` tenant=${opts.tenant}`;
+  const label = opts.label ?? [opts.actor && opts.id ? `${opts.actor} ${opts.id.slice(0, 8)}` : "", ...(opts.roles ?? [])].filter(Boolean).join(", ");
+  return { authorization: auth, me: opts.actor ? opts.id : undefined, label };
+}
+
+export function App({ base, app, primitives, session: initial, shell }: AppProps) {
+  const [session, setSession] = useState<Session | null>(initial ?? null);
+  const [login, setLogin] = useState<Login | null>(null);
+  const [manifest, setManifest] = useState<Manifest | null>(null);
+  const [stack, setStack] = useState<Place[]>([]);
+  const [msgs, setMsgs] = useState<(Msg & { id: number })[]>([]);
+  const [problem, setProblem] = useState("");
+  const [lang, setLang] = useState<Lang>(() => detectLang());
+  const api = useMemo(() => new Api(base, session, lang), [base, session, lang]);
+  useEffect(() => {
+    api.login().then(setLogin, (e) => setProblem(String(e)));
+  }, [api]);
+  useEffect(() => {
+    if (!session) return;
+    api.manifest(app).then(setManifest, (e) => setProblem(e instanceof ApiError && e.status === 401 ? "Signed out" : String(e)));
+  }, [api, app, session]);
+  const navigate = useCallback((screen: string, params: Record<string, Value>) => setStack((s) => [...s, { screen, params }]), []);
+  const back = useCallback(() => setStack((s) => s.slice(0, -1)), []);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (stack.length === 0) return false;
+      back();
+      return true;
+    });
+    return () => sub.remove();
+  }, [stack.length, back]);
+  const say = useCallback((m: Msg) => {
+    const id = Date.now() + Math.random();
+    setMsgs((old) => [...old, { ...m, id }]);
+    setTimeout(() => setMsgs((old) => old.filter((x) => x.id !== id)), 6000);
+  }, []);
+  const langState = useMemo(() => ({ lang, setLang }), [lang]);
+  if (problem) return <Centered><Text testID="problem">{problem}</Text></Centered>;
+  if (!session) {
+    if (!login) return <Centered><Text>…</Text></Centered>;
+    if (login.test || login.demo?.length) return <TestLogin onLogin={setSession} />;
+    return <Centered><Text testID="problem">Sign-in on the phone through the identity provider comes with a later stage</Text></Centered>;
+  }
+  if (!manifest) return <Centered><Text>…</Text></Centered>;
+  const env0: ScreenEnv = {
+    api, manifest, params: {}, states: manifest.states ?? {}, me: session.me, registry: primitives,
+    view: { version: 1, app: manifest.app, screen: "", lang: manifest.lang, platform: "mobile", title: manifest.title, nodes: [], types: manifest.types, messages: manifest.messages },
+    navigate, back, reload: () => {}, say, href: (s) => s,
+  };
+  const top = stack[stack.length - 1];
+  const content = top
+    ? <ScreenPage key={stack.length + top.screen + JSON.stringify(top.params)} env0={env0} place={top} />
+    : <ScrollView testID={`menu:${manifest.app}`} contentContainerStyle={{ padding: 16 }}>{renderRoot(env0)}</ScrollView>;
+  const messages = (
+    <View style={{ position: "absolute", left: 12, right: 12, bottom: 24, gap: 8 }}>
+      {msgs.map((m) => (
+        <View key={m.id} testID={`${m.kind}:${m.name}`} accessibilityLabel={`${m.kind}:${m.name}`}
+          style={{ backgroundColor: m.kind === "error" ? tokens.danger : tokens.text, borderRadius: 8, padding: 12 }}>
+          <Text style={{ color: "#fff" }}>{m.text}</Text>
+        </View>
+      ))}
+    </View>
+  );
+  const Shell = shell ?? DefaultShell;
+  return (
+    <LangContext.Provider value={langState}>
+      <Shell title={top ? "" : manifest.title} user={session.label ?? ""} canBack={!!top} back={back} messages={messages} content={content}
+        onLogout={() => { setSession(null); setManifest(null); setStack([]); }} />
+    </LangContext.Provider>
+  );
+}
+
+function Centered({ children }: { children: ReactNode }) {
+  return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}>{children}</View>;
+}
+
+/** A screen: the description by hash from the manifest and the data. */
+function ScreenPage({ env0, place }: { env0: ScreenEnv; place: Place }) {
+  const [view, setView] = useState<Screen | null>(null);
+  const [data, setData] = useState<ScreenData | null>(null);
+  const [problem, setProblem] = useState("");
+  const [after, setAfter] = useState<string | undefined>(place.after);
+  const { api, manifest } = env0;
+  const load = useCallback((pos?: string) => {
+    api.data(manifest.app, place.screen, place.params, pos).then(setData, (e) => setProblem(String(e)));
+  }, [api, manifest.app, place]);
+  useEffect(() => {
+    const hash = manifest.screens[place.screen];
+    if (!hash) {
+      setProblem(`The app has no screen ${place.screen}`);
+      return;
+    }
+    api.screen(manifest.app, place.screen, hash).then(setView, (e) => setProblem(String(e)));
+    load(place.after);
+  }, [api, manifest, place, load]);
+  if (problem) return <Text testID="problem" style={{ padding: 16 }}>{problem}</Text>;
+  if (!view || !data) return <Text style={{ padding: 16 }}>…</Text>;
+  const env: ScreenEnv = {
+    ...env0, view, params: place.params, states: data.nodes,
+    reload: (pos) => { setAfter(pos); load(pos); },
+    after: () => after,
+  };
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: "600", color: tokens.text }}>{view.title}</Text>
+      <ScreenView env={env} />
+    </ScrollView>
+  );
+}
+
+function DefaultShell({ title, user, canBack, back, messages, content, onLogout }: ShellProps) {
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: tokens.background }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: tokens.card,
+        borderBottomWidth: 1, borderBottomColor: tokens.line }}>
+        {canBack && (
+          <Pressable testID="back" accessibilityLabel="back" accessibilityRole="button" onPress={back}>
+            <Text style={{ fontSize: 18, color: tokens.accent }}>‹</Text>
+          </Pressable>
+        )}
+        <Text style={{ flex: 1, fontSize: 18, fontWeight: "600", color: tokens.text }}>{title}</Text>
+        <Pressable testID="logout" accessibilityLabel="logout" onPress={onLogout}>
+          <Text style={{ color: tokens.muted }}>{user}</Text>
+        </Pressable>
+      </View>
+      <View style={{ flex: 1 }}>{content}</View>
+      {messages}
+    </SafeAreaView>
+  );
+}
+
+/** The engine's test sign-in: as an actor, roles, a tenant. */
+function TestLogin({ onLogin }: { onLogin(s: Session): void }) {
+  const [actor, setActor] = useState("");
+  const [id, setID] = useState(() => randomUUID());
+  const [roles, setRoles] = useState("");
+  const [tenant, setTenant] = useState("");
+  const field = (rr: string, placeholder: string, value: string, set: (v: string) => void) => (
+    <TextInput {...labelProps({ testID: rr, accessibilityLabel: rr })} placeholder={placeholder} value={value} onChangeText={set}
+      autoCapitalize="none" style={{ borderWidth: 1, borderColor: tokens.line, borderRadius: 8, padding: 10, backgroundColor: tokens.card }} />
+  );
+  return (
+    <SafeAreaView style={{ flex: 1, justifyContent: "center", padding: 24, gap: 10, backgroundColor: tokens.background }} testID="login">
+      <Text style={{ fontSize: 18, fontWeight: "600" }}>Sign in as (test mode)</Text>
+      {field("login:actor", "Actor: Customer", actor, setActor)}
+      {field("login:id", "Identifier", id, setID)}
+      {field("login:roles", "Roles: admin, support", roles, setRoles)}
+      {field("login:tenant", "Tenant", tenant, setTenant)}
+      <Pressable testID="login:submit" accessibilityLabel="login:submit" accessibilityRole="button"
+        onPress={() => onLogin(testSession({ actor: actor || undefined, id, roles: roles.split(/[\s,]+/).filter(Boolean), tenant: tenant || undefined }))}
+        style={{ backgroundColor: tokens.accent, borderRadius: 8, padding: 12 }}>
+        <Text style={{ color: "#fff", textAlign: "center" }}>Sign in</Text>
+      </Pressable>
+    </SafeAreaView>
+  );
+}

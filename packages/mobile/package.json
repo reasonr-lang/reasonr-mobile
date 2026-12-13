@@ -1,0 +1,29 @@
+{
+  "name": "@tycheg/reasonr-mobile",
+  "version": "0.7.5",
+  "description": "The ReasonR mobile runtime on React Native (Expo): the app shell over @tycheg/reasonr-core, the screens the engine serves, labels for UI tests",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tycheg/reasonr-mobile.git",
+    "directory": "packages/mobile"
+  },
+  "main": "src/index.ts",
+  "dependencies": {
+    "@tycheg/reasonr-core": "0.7.5"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-native": ">=0.88"
+  },
+  "files": [
+    "src",
+    "bin"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "reasonr-mobile": "bin/reasonr-mobile.mjs"
+  }
+}
