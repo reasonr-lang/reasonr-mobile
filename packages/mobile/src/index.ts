@@ -10,4 +10,5 @@ export { Auto, labelProps, mobileHost, valueAttr } from "./host";
 export { App, Root, testSession, type AppProps, type Place, type ShellProps } from "./App";
 export { parsePath, startBridge, testLink, type TestPage } from "./bridge";
 export { AssistantChat } from "./assistant";
+export { LessonMode, lessonLink } from "./lesson";
 export { tokens } from "./theme";

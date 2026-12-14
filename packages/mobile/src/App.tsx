@@ -10,6 +10,7 @@ import {
 } from "@tycheg/reasonr-core";
 import { AssistantChat } from "./assistant";
 import { startBridge, testLink, type TestPage } from "./bridge";
+import { LessonMode, lessonLink } from "./lesson";
 import { labelProps } from "./host";
 import { tokens } from "./theme";
 
@@ -244,17 +245,22 @@ function TestLogin({ onLogin }: { onLogin(s: Session): void }) {
 }
 
 /**
- * Root is the app the mobile driver drives: a deep link
+ * Root is the app the mobile driver drives, or a trainee takes a lesson in:
+ * a deep link <scheme>://test/lesson?board=… puts it in the lesson mode
+ * (lesson.tsx); a deep link
  * <scheme>://test?bridge=<address> hands it to the driver, whose pages it
  * shows (a fresh app each, signed in as the step's caller). Without one it
  * is the App.
  */
 export function Root(props: AppProps) {
   const [page, setPage] = useState<TestPage | null>(null);
+  const [lesson, setLesson] = useState<{ board: string; engine: string } | null>(null);
   useEffect(() => {
     let bridge = "";
     let stop: (() => void) | undefined;
     const take = (url: string | null | undefined) => {
+      const l = lessonLink(url);
+      if (l) return setLesson(l);
       const b = testLink(url);
       if (!b || b === bridge) return;
       stop?.();
@@ -269,5 +275,6 @@ export function Root(props: AppProps) {
     };
   }, []);
   if (page) return <App key={page.gen} {...props} base={page.base} app={page.app} session={page.session} start={page.start} />;
+  if (lesson) return <LessonMode {...props} board={lesson.board} engine={lesson.engine} />;
   return <App {...props} />;
 }
