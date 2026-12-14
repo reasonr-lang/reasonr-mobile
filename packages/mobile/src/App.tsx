@@ -8,6 +8,7 @@ import {
   Api, ApiError, LangContext, ScreenView, languages, randomUUID, receipt, renderRoot, sendReceipts,
   type Lang, type Login, type Manifest, type Msg, type Registry, type Screen, type ScreenData, type ScreenEnv, type Session, type Value,
 } from "@tycheg/reasonr-core";
+import { AssistantChat } from "./assistant";
 import { startBridge, testLink, type TestPage } from "./bridge";
 import { labelProps } from "./host";
 import { tokens } from "./theme";
@@ -122,6 +123,7 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
     <LangContext.Provider value={langState}>
       <Shell title={top ? "" : manifest.title} user={session.label ?? ""} canBack={!!top} back={back} messages={messages} content={content}
         onLogout={() => { setSession(null); setManifest(null); setStack([]); }} />
+      {login?.assistant && <AssistantChat api={api} />}
     </LangContext.Provider>
   );
 }
