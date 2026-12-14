@@ -164,9 +164,10 @@ func (p *page) Type(l places.Loc, text string) error {
 	return p.d.a.typeInto(el, text)
 }
 
+// Value waits for the element: the data came, the phone draws it after.
 func (p *page) Value(l places.Loc) (string, error) {
-	if _, err := p.element(l); err != nil {
-		return "", err
+	if _, err := p.WaitFor(0, true, l); err != nil {
+		return "", fmt.Errorf("no %s on the screen", l.Label)
 	}
 	var v string
 	err := p.d.b.call("value", map[string]any{"label": l.Label}, p.d.timeout, &v)
