@@ -5,7 +5,7 @@
 // its text, or in an exam only that it is the trainee's turn — and the app
 // signs in as the step's caller on its screen; the trainee does the step in
 // the app, and the checklist sees it done.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import type { Session } from "@tycheg/reasonr-core";
 import { App, type AppProps } from "./App";
@@ -67,16 +67,20 @@ export function LessonMode({ board, engine, ...props }: AppProps & { board: stri
       stopped = true;
     };
   }, [board]);
-  const step = st?.steps.find((s) => s.n === st.waiting) ?? st?.steps.find((s) => s.status !== "done" && s.auth && !s.system);
+  const current = st?.steps.find((s) => s.n === st.waiting) ?? st?.steps.find((s) => s.status !== "done" && s.auth && !s.system);
+  // Once the steps are done the app stays as the last one left it.
+  const last = useRef<BoardStep | undefined>(undefined);
+  if (current?.auth) last.current = current;
+  const step = current ?? (st?.current ? last.current : undefined);
   const lesson = st?.tests.find((t) => t.name === st.current)?.lesson ?? st?.current ?? "";
   const place = step?.places?.find((p) => p.app === props.app) ?? step?.places?.[0];
   const session: Session | null = step?.auth ? { authorization: step.auth, label: step.who ?? "", me: me(step.auth) } : null;
   const done = st?.steps.filter((s) => s.status === "done").length ?? 0;
   const text = !st ? "Looking for the lesson…"
     : !st.current ? "Choose a lesson in the checklist."
-    : !step ? "The lesson's steps are done: the checklist checks them."
-    : st.exam ? "Step " + step.n + ": your turn in the app."
-    : step.hint || "Step " + step.n + ".";
+    : !current ? "The lesson's steps are done: the checklist checks them."
+    : st.exam ? "Step " + current.n + ": your turn in the app."
+    : current.hint || "Step " + current.n + ".";
   return (
     <View style={{ flex: 1 }}>
       <App key={(session?.authorization ?? "") + (place?.screen ?? "")} {...props} base={engine || props.base}
