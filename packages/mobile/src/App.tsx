@@ -3,11 +3,12 @@
 // screens are the engine's, rendered by @tycheg/reasonr-core with the
 // phone's host. A model change needs no new build of the app.
 import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
-import { BackHandler, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
+import { BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
 import {
-  Api, ApiError, LangContext, ScreenView, languages, randomUUID, renderRoot,
+  Api, ApiError, LangContext, ScreenView, languages, randomUUID, receipt, renderRoot, sendReceipts,
   type Lang, type Login, type Manifest, type Msg, type Registry, type Screen, type ScreenData, type ScreenEnv, type Session, type Value,
 } from "@tycheg/reasonr-core";
+import { startBridge, testLink, type TestPage } from "./bridge";
 import { labelProps } from "./host";
 import { tokens } from "./theme";
 
@@ -18,8 +19,10 @@ export interface AppProps {
   app: string;
   /** Primitive implementations: the platform's own over the catalog. */
   primitives: Registry;
-  /** A session to start with: the test driver's deep link (<scheme>://test/as/…). */
+  /** A session to start with: the test driver's. */
   session?: Session | null;
+  /** A screen to start with, over the menu: the test driver's. */
+  start?: Place;
   /** The shell around the content; a header and the content by default. */
   shell?: ComponentType<ShellProps>;
 }
@@ -36,7 +39,7 @@ export interface ShellProps {
 }
 
 /** A place of the stack: a screen and its parameters; none — the app's menu. */
-interface Place {
+export interface Place {
   screen: string;
   params: Record<string, Value>;
   after?: string;
@@ -53,11 +56,11 @@ export function testSession(opts: { actor?: string; id?: string; roles?: string[
   return { authorization: auth, me: opts.actor ? opts.id : undefined, label };
 }
 
-export function App({ base, app, primitives, session: initial, shell }: AppProps) {
+export function App({ base, app, primitives, session: initial, start, shell }: AppProps) {
   const [session, setSession] = useState<Session | null>(initial ?? null);
   const [login, setLogin] = useState<Login | null>(null);
   const [manifest, setManifest] = useState<Manifest | null>(null);
-  const [stack, setStack] = useState<Place[]>([]);
+  const [stack, setStack] = useState<Place[]>(start ? [start] : []);
   const [msgs, setMsgs] = useState<(Msg & { id: number })[]>([]);
   const [problem, setProblem] = useState("");
   const [lang, setLang] = useState<Lang>(() => phoneLang());
@@ -69,6 +72,12 @@ export function App({ base, app, primitives, session: initial, shell }: AppProps
     if (!session) return;
     api.manifest(app).then(setManifest, (e) => setProblem(e instanceof ApiError && e.status === 401 ? "Signed out" : String(e)));
   }, [api, app, session]);
+  // The receipts: the UI test driver reads them; an app whose manifest asks
+  // for them sends them to the engine too.
+  useEffect(() => {
+    sendReceipts(manifest?.receipts ? (batch) => api.receipts(manifest.app, batch) : null);
+    return () => sendReceipts(null);
+  }, [api, manifest]);
   const navigate = useCallback((screen: string, params: Record<string, Value>) => setStack((s) => [...s, { screen, params }]), []);
   const back = useCallback(() => setStack((s) => s.slice(0, -1)), []);
   useEffect(() => {
@@ -104,10 +113,7 @@ export function App({ base, app, primitives, session: initial, shell }: AppProps
   const messages = (
     <View style={{ position: "absolute", left: 12, right: 12, bottom: 24, gap: 8 }}>
       {msgs.map((m) => (
-        <View key={m.id} testID={`${m.kind}:${m.name}`} accessibilityLabel={`${m.kind}:${m.name}`}
-          style={{ backgroundColor: m.kind === "error" ? tokens.danger : tokens.text, borderRadius: 8, padding: 12 }}>
-          <Text style={{ color: "#fff" }}>{m.text}</Text>
-        </View>
+        <Message key={m.id} m={m} />
       ))}
     </View>
   );
@@ -117,6 +123,17 @@ export function App({ base, app, primitives, session: initial, shell }: AppProps
       <Shell title={top ? "" : manifest.title} user={session.label ?? ""} canBack={!!top} back={back} messages={messages} content={content}
         onLogout={() => { setSession(null); setManifest(null); setStack([]); }} />
     </LangContext.Provider>
+  );
+}
+
+/** A message shown: an error or a notification, and its receipt. */
+function Message({ m }: { m: Msg }) {
+  useEffect(() => receipt(m.kind === "error" ? "error" : "notification", m.name), [m]);
+  return (
+    <View testID={`${m.kind}:${m.name}`} accessibilityLabel={`${m.kind}:${m.name}`}
+      style={{ backgroundColor: m.kind === "error" ? tokens.danger : tokens.text, borderRadius: 8, padding: 12 }}>
+      <Text style={{ color: "#fff" }}>{m.text}</Text>
+    </View>
   );
 }
 
@@ -158,6 +175,10 @@ function ScreenPage({ env0, place }: { env0: ScreenEnv; place: Place }) {
     api.screen(manifest.app, place.screen, hash).then(setView, (e) => setProblem(String(e)));
     load(place.after);
   }, [api, manifest, place, load]);
+  const opened = !!view && !!data;
+  useEffect(() => {
+    if (opened) receipt("screen", place.screen);
+  }, [opened, place.screen]);
   if (problem) return <Text testID="problem" style={{ padding: 16 }}>{problem}</Text>;
   if (!view || !data) return <Text style={{ padding: 16 }}>…</Text>;
   const env: ScreenEnv = {
@@ -218,4 +239,33 @@ function TestLogin({ onLogin }: { onLogin(s: Session): void }) {
       </Pressable>
     </SafeArea>
   );
+}
+
+/**
+ * Root is the app the mobile driver drives: a deep link
+ * <scheme>://test?bridge=<address> hands it to the driver, whose pages it
+ * shows (a fresh app each, signed in as the step's caller). Without one it
+ * is the App.
+ */
+export function Root(props: AppProps) {
+  const [page, setPage] = useState<TestPage | null>(null);
+  useEffect(() => {
+    let bridge = "";
+    let stop: (() => void) | undefined;
+    const take = (url: string | null | undefined) => {
+      const b = testLink(url);
+      if (!b || b === bridge) return;
+      stop?.();
+      bridge = b;
+      stop = startBridge(b, setPage);
+    };
+    void Linking.getInitialURL().then(take);
+    const sub = Linking.addEventListener("url", (e) => take(e.url));
+    return () => {
+      sub.remove();
+      stop?.();
+    };
+  }, []);
+  if (page) return <App key={page.gen} {...props} base={page.base} app={page.app} session={page.session} start={page.start} />;
+  return <App {...props} />;
 }

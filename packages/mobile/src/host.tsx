@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { setHost, useLabel, type Attrs, type Host, type Item, type Node, type RR, type Value } from "@tycheg/reasonr-core";
+import { recordValue } from "./bridge";
 import { tokens } from "./theme";
 
 /** The value attribute of a label: what a check of the driver reads. */
@@ -13,7 +14,10 @@ export const valueAttr = "rrValue";
 
 function label(rr: string, value?: Value): Attrs {
   const a: Attrs = { testID: rr, accessibilityLabel: rr };
-  if (value !== undefined) a[valueAttr] = JSON.stringify(value);
+  if (value !== undefined) {
+    a[valueAttr] = JSON.stringify(value);
+    recordValue(rr, a[valueAttr]);
+  }
   return a;
 }
 
