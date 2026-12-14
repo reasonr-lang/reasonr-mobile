@@ -6,6 +6,9 @@
 import { useState, type ReactNode } from "react";
 import { Modal, Pressable, Switch, Text, TextInput as RNTextInput, View } from "react-native";
 import { labelProps, tokens, useLabel, useLang, useScreen, useT, type Item, type Page, type Registry, type RowItem } from "@tycheg/reasonr-mobile";
+import { more } from "./more";
+
+export { left, setPickFile, type PickFile } from "./more";
 
 type Any = Record<string, any>;
 
@@ -305,4 +308,5 @@ export const primitives: Registry = {
   Text: TextView, Tag, DateTime, StateBadge: Tag, Items, Fields,
   Form, Edit, Confirm, Button,
   TextInput, NumberInput, Checkbox, Select,
+  ...more,
 };
