@@ -7,6 +7,8 @@
 // app API's answers, the exceptions it did not catch.
 //
 // A command's ops:
+//   reset — a new generation, the app as it starts (a page of the driver
+//     begins);
 //   open {base, app, path, session} — a fresh app: the session signed in,
 //     /ui/<app>/<screen>?<params> or the app's menu (/ui/<app>);
 //   ids, target, hasInput, setInput, receipts, value — the core's hooks.
@@ -74,7 +76,7 @@ export function parsePath(path: string): { app: string; start?: TestPage["start"
  * startBridge runs the bridge to the driver at url: open shows a page
  * through show. It returns the function that stops it.
  */
-export function startBridge(url: string, show: (p: TestPage) => void): () => void {
+export function startBridge(url: string, show: (p: TestPage | null) => void): () => void {
   const post = globalThis.fetch.bind(globalThis);
   let gen = 0;
   let stopped = false;
@@ -105,6 +107,11 @@ export function startBridge(url: string, show: (p: TestPage) => void): () => voi
     const h = hooks();
     const a = c.args;
     switch (c.op) {
+      case "reset":
+        gen++;
+        (globalThis as unknown as { __reasonr?: Hooks }).__reasonr = { inputs: {}, values: {} };
+        show(null);
+        return gen;
       case "open": {
         gen++;
         (globalThis as unknown as { __reasonr?: Hooks }).__reasonr = { inputs: {}, values: {} };
