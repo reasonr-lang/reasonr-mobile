@@ -137,7 +137,12 @@ func (p *page) Visible(l places.Loc) bool {
 	return err == nil && p.d.a.displayed(el)
 }
 
+// Click presses the location's element once it is there, as a person
+// waits for a sheet to come up.
 func (p *page) Click(l places.Loc) error {
+	if _, err := p.WaitFor(0, false, l); err != nil {
+		return fmt.Errorf("no %s on the screen", l.Label)
+	}
 	el, err := p.element(l)
 	if err != nil {
 		return err
