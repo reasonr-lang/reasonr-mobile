@@ -124,6 +124,12 @@ func newSession(url string, ios bool, caps map[string]any) (*appium, error) {
 		return nil, err
 	}
 	a.session, a.caps = s.SessionID, s.Capabilities
+	// What was asked and the server did not echo (the bundle id).
+	for k, v := range caps {
+		if _, ok := a.caps[k]; !ok {
+			a.caps[k] = v
+		}
+	}
 	a.client.Timeout = 2 * time.Minute
 	return a, nil
 }
@@ -213,9 +219,34 @@ func (a *appium) attr(el, name string) (string, error) {
 	return *s, nil
 }
 
+type rect struct{ X, Y, Width, Height float64 }
+
+func (a *appium) rect(path string) (rect, error) {
+	var r rect
+	v, err := a.do("GET", a.path(path), nil)
+	if err == nil {
+		err = json.Unmarshal(v, &r)
+	}
+	return r, err
+}
+
+// displayed reports whether an element is in view. XCUITest calls a plain
+// container that is no accessibility element (a place's box) not visible
+// wherever it is: on iOS its frame in the window tells.
 func (a *appium) displayed(el string) bool {
-	v, err := a.do("GET", a.path("/element/"+el+"/displayed"), nil)
-	return err == nil && string(v) == "true"
+	if !a.ios {
+		v, err := a.do("GET", a.path("/element/"+el+"/displayed"), nil)
+		return err == nil && string(v) == "true"
+	}
+	r, err := a.rect("/element/" + el + "/rect")
+	if err != nil || r.Width <= 0 || r.Height <= 0 {
+		return false
+	}
+	w, err := a.rect("/window/rect")
+	if err != nil {
+		return false
+	}
+	return r.Y < w.Height && r.Y+r.Height > 0 && r.X < w.Width && r.X+r.Width > 0
 }
 
 func (a *appium) click(el string) error {
@@ -258,12 +289,10 @@ func (a *appium) scroll(down bool) error {
 	if !down {
 		dir = "up"
 	}
-	v, err := a.do("GET", a.path("/window/rect"), nil)
+	r, err := a.rect("/window/rect")
 	if err != nil {
 		return err
 	}
-	var r struct{ Width, Height float64 }
-	_ = json.Unmarshal(v, &r)
 	return a.execute("mobile: scrollGesture", map[string]any{
 		"left": r.Width * 0.1, "top": r.Height * 0.2, "width": r.Width * 0.8, "height": r.Height * 0.6,
 		"direction": dir, "percent": 0.6,

@@ -101,19 +101,27 @@ func (p *page) WaitFor(timeout time.Duration, attached bool, locs ...places.Loc)
 	}
 	scrolled := 0
 	for end := time.Now().Add(timeout); ; {
+		below := false
 		for i, l := range locs {
-			if els := p.elements(l); len(els) > 0 && (attached || p.d.a.displayed(els[0])) {
+			els := p.elements(l)
+			if len(els) == 0 {
+				continue
+			}
+			if attached || p.d.a.displayed(els[0]) {
 				return i, nil
 			}
+			below = true
 		}
 		if time.Now().After(end) {
 			return -1, fmt.Errorf("timeout: none of %s on the screen", labels(locs))
 		}
-		// A long screen: what is below comes into view as it scrolls, as a
-		// person's thumb brings it.
-		if scrolled < 3 && time.Until(end) < timeout/2 {
+		// A long screen: an element there but out of view comes into it as
+		// the screen scrolls, as a person's thumb brings it; one not there
+		// yet may be further down after a while.
+		if scrolled < 4 && (below || time.Until(end) < timeout/2) {
 			_ = p.d.a.scroll(true)
 			scrolled++
+			continue
 		}
 		time.Sleep(200 * time.Millisecond)
 	}

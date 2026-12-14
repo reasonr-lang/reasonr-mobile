@@ -130,6 +130,12 @@ func (e *Engine) start(ctx context.Context, timeout time.Duration) (*device, err
 	}
 	caps := map[string]any{"appium:app": app, "appium:newCommandTimeout": 600}
 	if ios {
+		// The app's bundle id, which its deep links name.
+		out, err := exec.Command("plutil", "-extract", "CFBundleIdentifier", "raw", filepath.Join(app, "Info.plist")).Output()
+		if err != nil {
+			return nil, fmt.Errorf("--app: the bundle id of %s: %v", app, err)
+		}
+		caps["appium:bundleId"] = strings.TrimSpace(string(out))
 		caps["platformName"] = "iOS"
 		caps["appium:automationName"] = "XCUITest"
 		caps["appium:deviceName"] = "iPhone 17"
