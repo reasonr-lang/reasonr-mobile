@@ -29,12 +29,16 @@ const flag = (name, def) => {
 };
 const require = createRequire(join(process.cwd(), "package.json"));
 
-function primitivesIn(dir) {
+// primitivesIn lists a catalog's primitives: <Primitive>.tsx, and a bounded
+// context's own in its folder, <Context>/<Primitive>.tsx (Booking.RideMap).
+function primitivesIn(dir, prefix = "") {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((f) => /^[A-Z].*\.tsx$/.test(f) && !f.endsWith(".test.tsx"))
-    .map((f) => basename(f, ".tsx"))
-    .sort();
+  const out = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory() && /^[A-Z]/.test(e.name) && !prefix) out.push(...primitivesIn(join(dir, e.name), e.name + "."));
+    else if (/^[A-Z].*\.tsx$/.test(e.name) && !e.name.endsWith(".test.tsx")) out.push(prefix + basename(e.name, ".tsx"));
+  }
+  return out.sort();
 }
 
 function run(command, cmdArgs, env = {}) {
