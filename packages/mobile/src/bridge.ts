@@ -37,6 +37,8 @@ interface Hooks {
   values?: Record<string, string>;
   ids?: string[];
   target?: unknown;
+  /** A test drives the app: the device's own actions wait (drivenByTest). */
+  driven?: boolean;
 }
 
 function hooks(): Hooks {
@@ -109,12 +111,12 @@ export function startBridge(url: string, show: (p: TestPage | null) => void): ()
     switch (c.op) {
       case "reset":
         gen++;
-        (globalThis as unknown as { __reasonr?: Hooks }).__reasonr = { inputs: {}, values: {} };
+        (globalThis as unknown as { __reasonr?: Hooks }).__reasonr = { inputs: {}, values: {}, driven: true };
         show(null);
         return gen;
       case "open": {
         gen++;
-        (globalThis as unknown as { __reasonr?: Hooks }).__reasonr = { inputs: {}, values: {} };
+        (globalThis as unknown as { __reasonr?: Hooks }).__reasonr = { inputs: {}, values: {}, driven: true };
         const { app, start } = parsePath(String(a.path));
         show({ gen, base: String(a.base), app, session: a.session as Session, start });
         return gen;
