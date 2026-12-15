@@ -3,7 +3,7 @@ module github.com/tycheg/reasonr-mobile/driver
 go 1.27.4
 
 require (
-	github.com/tycheg/reasonr-compiler v0.7.6
-	github.com/tycheg/reasonr-engine v0.7.6
-	github.com/tycheg/reasonr-web/driver v0.7.6
+	github.com/tycheg/reasonr-compiler v0.7.7
+	github.com/tycheg/reasonr-engine v0.7.7
+	github.com/tycheg/reasonr-web/driver v0.7.7
 )
