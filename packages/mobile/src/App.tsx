@@ -80,7 +80,16 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
     sendReceipts(manifest?.receipts ? (batch) => api.receipts(manifest.app, batch) : null);
     return () => sendReceipts(null);
   }, [api, manifest]);
-  const navigate = useCallback((screen: string, params: Record<string, Value>) => setStack((s) => [...s, { screen, params }]), []);
+  const navigate = useCallback((screen: string, params: Record<string, Value>) => {
+    // The engine answers from another model (a rollout, compiler plan
+    // 0046): the next screen comes with the new model's manifest.
+    if (api.modelChanged) {
+      api.modelChanged = false;
+      api.model = undefined;
+      api.manifest(app).then(setManifest, (e) => setProblem(String(e)));
+    }
+    setStack((s) => [...s, { screen, params }]);
+  }, [api, app]);
   const back = useCallback(() => setStack((s) => s.slice(0, -1)), []);
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
