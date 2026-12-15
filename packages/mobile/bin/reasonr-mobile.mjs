@@ -13,8 +13,12 @@
 //       the app on the Android emulator against an engine (Expo)
 //   reasonr-mobile test
 //       the primitives' tests (jest)
+//   reasonr-mobile build [--platform android|ios] [-o file]
+//       the app's build for the emulator (build/app.apk) or the simulator
+//       (build/app.app), its JavaScript inside: what reasonrd test --driver
+//       mobile --app installs (Expo's prebuild, then Gradle or xcodebuild)
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, join, resolve } from "node:path";
 
@@ -25,17 +29,77 @@ const flag = (name, def) => {
 };
 const require = createRequire(join(process.cwd(), "package.json"));
 
-function primitivesIn(dir) {
+// primitivesIn lists a catalog's primitives: <Primitive>.tsx, and a bounded
+// context's own in its folder, <Context>/<Primitive>.tsx (Booking.RideMap).
+function primitivesIn(dir, prefix = "") {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((f) => /^[A-Z].*\.tsx$/.test(f) && !f.endsWith(".test.tsx"))
-    .map((f) => basename(f, ".tsx"))
-    .sort();
+  const out = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory() && /^[A-Z]/.test(e.name) && !prefix) out.push(...primitivesIn(join(dir, e.name), e.name + "."));
+    else if (/^[A-Z].*\.tsx$/.test(e.name) && !e.name.endsWith(".test.tsx")) out.push(prefix + basename(e.name, ".tsx"));
+  }
+  return out.sort();
 }
 
 function run(command, cmdArgs, env = {}) {
-  const r = spawnSync(command, cmdArgs, { stdio: "inherit", env: { ...process.env, ...env } });
-  process.exit(r.status ?? 1);
+  process.exit(step(command, cmdArgs, env));
+}
+
+function step(command, cmdArgs, env = {}, cwd = undefined) {
+  const r = spawnSync(command, cmdArgs, { stdio: "inherit", cwd, env: { ...process.env, ...env } });
+  return r.status ?? 1;
+}
+
+// localHTTP lets the Android build reach the machine without TLS — the
+// engine of reasonrd dev and test, the mobile driver's bridge — and nothing
+// else: a network security config for localhost (adb reverse) and the
+// emulator's address of the machine.
+function localHTTP() {
+  const res = "android/app/src/main/res/xml";
+  mkdirSync(res, { recursive: true });
+  writeFileSync(join(res, "reasonr_network.xml"), `<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">localhost</domain>
+    <domain includeSubdomains="false">127.0.0.1</domain>
+    <domain includeSubdomains="false">10.0.2.2</domain>
+  </domain-config>
+</network-security-config>
+`);
+  const manifest = "android/app/src/main/AndroidManifest.xml";
+  const m = readFileSync(manifest, "utf8");
+  if (!m.includes("android:networkSecurityConfig")) {
+    writeFileSync(manifest, m.replace("<application ", '<application android:networkSecurityConfig="@xml/reasonr_network" '));
+  }
+}
+
+function build(platform, out) {
+  if (platform !== "android" && platform !== "ios") {
+    console.error("reasonr-mobile build: --platform android or ios");
+    process.exit(2);
+  }
+  if (!existsSync(platform) && step("npx", ["expo", "prebuild", "--platform", platform, "--no-install"], { CI: "1" }) !== 0) process.exit(1);
+  mkdirSync(resolve(out, ".."), { recursive: true });
+  if (platform === "android") {
+    localHTTP();
+    if (step("./gradlew", ["assembleRelease", "-q"], {}, "android") !== 0) process.exit(1);
+    cpSync("android/app/build/outputs/apk/release/app-release.apk", out);
+  } else {
+    const workspace = readdirSync("ios").find((f) => f.endsWith(".xcworkspace"));
+    if (!workspace) {
+      if (step("pod", ["install"], {}, "ios") !== 0) process.exit(1);
+    }
+    const ws = readdirSync("ios").find((f) => f.endsWith(".xcworkspace"));
+    const scheme = basename(ws, ".xcworkspace");
+    const derived = resolve("build", "ios-derived");
+    if (step("xcodebuild", ["-workspace", join("ios", ws), "-scheme", scheme, "-configuration", "Release", "-sdk", "iphonesimulator",
+      "-derivedDataPath", derived, "-quiet", "build"]) !== 0) process.exit(1);
+    const products = join(derived, "Build", "Products", "Release-iphonesimulator");
+    const app = readdirSync(products).find((f) => f.endsWith(".app"));
+    rmSync(out, { recursive: true, force: true });
+    cpSync(join(products, app), out, { recursive: true });
+  }
+  console.log(out);
 }
 
 switch (cmd) {
@@ -73,7 +137,12 @@ switch (cmd) {
   case "test":
     run("npx", ["jest", ...args]);
     break;
+  case "build": {
+    const platform = flag("--platform", "android");
+    build(platform, resolve(flag("-o", join("build", platform === "ios" ? "app.app" : "app.apk"))));
+    break;
+  }
   default:
-    console.error("reasonr-mobile: manifest, types, dev or test");
+    console.error("reasonr-mobile: manifest, types, dev, test or build");
     process.exit(2);
 }

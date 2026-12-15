@@ -5,7 +5,10 @@
 // the runtime's automatic UI; the platform's check lists it (implemented).
 import { useState, type ReactNode } from "react";
 import { Modal, Pressable, Switch, Text, TextInput as RNTextInput, View } from "react-native";
-import { labelProps, tokens, useLabel, useLang, useScreen, useT, type Item, type Page, type Registry, type RowItem } from "@tycheg/reasonr-mobile";
+import { drivenByTest, labelProps, tokens, useLabel, useLang, useScreen, useT, type Item, type Page, type Registry, type RowItem } from "@tycheg/reasonr-mobile";
+import { more } from "./more";
+
+export { left, setPickFile, type PickFile } from "./more";
 
 type Any = Record<string, any>;
 
@@ -123,6 +126,9 @@ function List(p: Any) {
         <Pressable key={i} {...labelProps(p.rr.item(row))} onPress={() => p.onOpen?.(row)} disabled={!p.onOpen}
           style={{ backgroundColor: tokens.card, borderRadius: 8, padding: 12, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {((p.children ?? []) as RowItem<Any>[]).map((c) => <View key={c.key}>{c.render(row, i)}</View>)}
+          {((p.rowActions ?? []) as RowItem<Any>[]).length > 0 && (
+            <View style={{ flexDirection: "row", gap: 8, width: "100%" }}>{(p.rowActions as RowItem<Any>[]).map((a) => <View key={a.key}>{a.render(row, i)}</View>)}</View>
+          )}
         </Pressable>
       ))}
       {p.hasMore && <ButtonView rr={p.rr.more} caption={t("more")} onPress={p.loadMore} />}
@@ -210,7 +216,8 @@ function Sheet(p: Any & { danger?: boolean }) {
   return (
     <View {...labelProps(p.rr.root)}>
       <ButtonView rr={p.rr.open} caption={p.caption} danger={p.danger} onPress={() => setOpen(true)} />
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+      {/* Without sliding while a UI test drives the app, as the web's dialogs open with reduced motion: a tap lands on the button. */}
+      <Modal visible={open} transparent animationType={drivenByTest() ? "none" : "slide"} onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.3)" }}>
           <View testID="sheet" style={{ backgroundColor: tokens.card, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, gap: 10 }}>
             <Text style={{ fontSize: 18, fontWeight: "600" }}>{p.caption}</Text>
@@ -305,4 +312,5 @@ export const primitives: Registry = {
   Text: TextView, Tag, DateTime, StateBadge: Tag, Items, Fields,
   Form, Edit, Confirm, Button,
   TextInput, NumberInput, Checkbox, Select,
+  ...more,
 };

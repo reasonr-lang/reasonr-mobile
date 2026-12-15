@@ -19,10 +19,12 @@ describe("the mobile catalog", () => {
     expect(more).toHaveBeenCalled();
   });
 
-  it("List: the rows of a list, labelled", async () => {
-    await render(<P.List data={[{ id: "b", name: "Bob" }]} rr={rr("T.L")}>{cols}</P.List>);
+  it("List: the rows of a list, labelled, with their actions", async () => {
+    const actions = [{ key: "a", render: (row: any) => <Text>Remove {row.name}</Text> }];
+    await render(<P.List data={[{ id: "b", name: "Bob" }]} rr={rr("T.L")} rowActions={actions}>{cols}</P.List>);
     expect(screen.getByTestId("item:T.L:b")).toBeTruthy();
     expect(screen.getByText("Bob")).toBeTruthy();
+    expect(screen.getByText("Remove Bob")).toBeTruthy();
   });
 
   it("Card: its fields and actions, or the query's errors", async () => {

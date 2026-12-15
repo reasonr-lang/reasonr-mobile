@@ -14,6 +14,60 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "26.13.1"
-      - run: npm ci --no-audit --no-fund
-      - run: npm run typecheck
-      - run: npm test
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.4"
+          cache-dependency-path: driver/go.sum
+      - name: the runtime, the catalog, the driver
+        run: make check
+
+  # The template's tests through the runtime's app on an Android emulator
+  # (compiler plan 0044, M5): the driver of this checkout, linked into a
+  # reasonrd of the released engine.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "26.13.1"
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.4"
+          cache-dependency-path: driver/go.sum
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: reasonr, and reasonrd with this driver
+        run: |
+          v=$(sed -n 's/^engine: .* //p' .github/reasonrd.yaml)
+          go install github.com/tycheg/reasonr-engine/cmd/reasonr-build@$v
+          go install github.com/tycheg/reasonr-compiler/cmd/reasonr@$v
+          "$(go env GOPATH)/bin/reasonr-build" -f .github/reasonrd.yaml -replace github.com/tycheg/reasonr-mobile/driver="$PWD/driver" -o "$(go env GOPATH)/bin/reasonrd"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: the template, the runtime's app for the emulator, Appium
+        run: |
+          reasonr new --no-git "$RUNNER_TEMP/demo"
+          npm ci --no-audit --no-fund
+          (cd app && node ../packages/mobile/bin/reasonr-mobile.mjs build --platform android)
+          reasonrd mobile install
+      - name: the template's tests on the emulator
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: reasonrd test --driver mobile --app app/build/app.apk --scheme reasonr --artifacts "$RUNNER_TEMP/shots" "$RUNNER_TEMP/demo/model/src"
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: shots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
