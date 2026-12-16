@@ -78,6 +78,16 @@ export function Auto(props: Record<string, any>) {
   );
 }
 
+/** SaveFile gives the user a downloaded file: the app's share sheet. */
+export type SaveFile = (file: Blob, name: string) => Promise<void>;
+
+let saveFile: SaveFile | null = null;
+
+/** setSaveFile gives the downloads of reports (plan 0047) the phone's files: an app sets it (expo-sharing). */
+export function setSaveFile(s: SaveFile | null) {
+  saveFile = s;
+}
+
 /** The phone's host; the runtime sets it as the default on import. */
 export const mobileHost: Host = {
   label,
@@ -85,6 +95,10 @@ export const mobileHost: Host = {
   Box,
   Link,
   Auto,
+  save: (file, name) => {
+    if (!saveFile) return Promise.reject(new Error("this app saves no files"));
+    return saveFile(file, name);
+  },
 };
 
 setHost(mobileHost);

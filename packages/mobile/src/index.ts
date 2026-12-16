@@ -6,7 +6,7 @@
 import "./crypto";
 
 export * from "@tycheg/reasonr-core";
-export { Auto, labelProps, mobileHost, valueAttr } from "./host";
+export { Auto, labelProps, mobileHost, setSaveFile, valueAttr, type SaveFile } from "./host";
 export { App, Root, testSession, type AppProps, type Place, type ShellProps } from "./App";
 export { parsePath, startBridge, testLink, type TestPage } from "./bridge";
 export { AssistantChat } from "./assistant";
