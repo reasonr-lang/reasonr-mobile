@@ -205,6 +205,10 @@ func (p *page) SetIDs(ids []string) error {
 	return p.d.b.call("ids", map[string]any{"ids": ids}, p.d.timeout, nil)
 }
 
+func (p *page) SetZone(zone string) error {
+	return p.d.b.call("zone", map[string]any{"zone": zone}, p.d.timeout, nil)
+}
+
 func (p *page) SetTarget(target any) error {
 	return p.d.b.call("target", map[string]any{"target": target}, p.d.timeout, nil)
 }
