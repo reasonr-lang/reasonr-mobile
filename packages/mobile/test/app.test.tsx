@@ -50,9 +50,11 @@ describe("the mobile runtime", () => {
     await waitFor(() => expect(screen.getByTestId("menu:Admin")).toBeTruthy());
   });
 
+  // The core repeats a request the engine is out of reach for (retryWaits,
+  // about 6 s in all) before the app says so.
   it("says what is wrong when the engine cannot be reached", async () => {
     globalThis.fetch = jest.fn(() => Promise.reject(new Error("network down"))) as unknown as typeof fetch;
     await render(<App base="http://engine.test" app="Admin" primitives={primitives} />);
-    await waitFor(() => expect(screen.getByTestId("problem")).toBeTruthy());
-  });
+    await waitFor(() => expect(screen.getByTestId("problem")).toBeTruthy(), { timeout: 10000 });
+  }, 15000);
 });
