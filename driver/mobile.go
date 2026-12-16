@@ -139,6 +139,10 @@ func (e *Engine) start(ctx context.Context, timeout time.Duration) (*device, err
 		caps["platformName"] = "iOS"
 		caps["appium:automationName"] = "XCUITest"
 		caps["appium:deviceName"] = "iPhone 17"
+		// A simulator's first boot on a fresh machine (a CI runner) takes
+		// longer than Appium's two minutes.
+		caps["appium:simulatorStartupTimeout"] = 600000
+		caps["appium:wdaLaunchTimeout"] = 600000
 		if e.device != "" {
 			caps["appium:deviceName"] = e.device
 		}

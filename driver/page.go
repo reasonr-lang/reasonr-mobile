@@ -117,9 +117,12 @@ func (p *page) WaitFor(timeout time.Duration, attached bool, locs ...places.Loc)
 		}
 		// A long screen: an element there but out of view comes into it as
 		// the screen scrolls, as a person's thumb brings it; one not there
-		// yet may be further down after a while.
+		// yet may be further down after a while. A scroll's own time is not
+		// the wait's: a slow device (an emulator in CI) scrolls for seconds.
 		if scrolled < 4 && (below || time.Until(end) < timeout/2) {
+			start := time.Now()
 			_ = p.d.a.scroll(true)
+			end = end.Add(time.Since(start))
 			scrolled++
 			continue
 		}
