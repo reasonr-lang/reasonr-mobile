@@ -3,9 +3,9 @@
 # -replace github.com/tycheg/reasonr-mobile/driver=./driver).
 module: example.com/reasonr-mobile-ci/reasonrd
 binary: reasonrd
-engine: github.com/tycheg/reasonr-engine v0.7.9
-port: github.com/tycheg/reasonr-engine/port v0.7.9
+engine: github.com/tycheg/reasonr-engine v0.7.10
+port: github.com/tycheg/reasonr-engine/port v0.7.10
 plugins:
-  - github.com/tycheg/reasonr-stateless/src v0.7.9
-  - github.com/tycheg/reasonr-web/driver/src v0.7.9
-  - github.com/tycheg/reasonr-mobile/driver v0.7.9
+  - github.com/tycheg/reasonr-stateless/src v0.7.10
+  - github.com/tycheg/reasonr-web/driver/src v0.7.10
+  - github.com/tycheg/reasonr-mobile/driver v0.7.10
