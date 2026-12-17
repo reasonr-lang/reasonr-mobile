@@ -11,7 +11,7 @@
 //     begins);
 //   open {base, app, path, session} — a fresh app: the session signed in,
 //     /ui/<app>/<screen>?<params> or the app's menu (/ui/<app>);
-//   ids, target, hasInput, setInput, receipts, value — the core's hooks.
+//   ids, target, zone, hasInput, setInput, receipts, value — the core's hooks.
 // Each open is a generation: an answer to a request of an earlier one is
 // not the new page's.
 import type { Session, Value } from "@tycheg/reasonr-core";
@@ -37,6 +37,8 @@ interface Hooks {
   values?: Record<string, string>;
   ids?: string[];
   target?: unknown;
+  /** The zone of the user a test plays: the app sends it as the device's. */
+  zone?: string;
   /** A test drives the app: the device's own actions wait (drivenByTest). */
   driven?: boolean;
 }
@@ -116,7 +118,8 @@ export function startBridge(url: string, show: (p: TestPage | null) => void): ()
         return gen;
       case "open": {
         gen++;
-        (globalThis as unknown as { __reasonr?: Hooks }).__reasonr = { inputs: {}, values: {}, driven: true };
+        // The screen keeps the zone of the test's user, set before it opens.
+        (globalThis as unknown as { __reasonr?: Hooks }).__reasonr = { inputs: {}, values: {}, driven: true, zone: h.zone };
         const { app, start } = parsePath(String(a.path));
         show({ gen, base: String(a.base), app, session: a.session as Session, start });
         return gen;
@@ -126,6 +129,9 @@ export function startBridge(url: string, show: (p: TestPage | null) => void): ()
         return null;
       case "target":
         h.target = a.target;
+        return null;
+      case "zone":
+        h.zone = String(a.zone);
         return null;
       case "hasInput":
         return !!h.inputs[String(a.label)];

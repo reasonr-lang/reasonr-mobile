@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from "react";
 import { Modal, Pressable, Switch, Text, TextInput as RNTextInput, View } from "react-native";
 import { drivenByTest, labelProps, tokens, useLabel, useLang, useScreen, useT, type Item, type Page, type Registry, type RowItem } from "@tycheg/reasonr-mobile";
+import { analytics } from "./analytics";
 import { more } from "./more";
 
 export { left, setPickFile, type PickFile } from "./more";
@@ -313,4 +314,5 @@ export const primitives: Registry = {
   Form, Edit, Confirm, Button,
   TextInput, NumberInput, Checkbox, Select,
   ...more,
+  ...analytics,
 };
