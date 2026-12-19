@@ -2,7 +2,7 @@
 // of screens over the app's menu, a screen with its data, the messages; the
 // screens are the engine's, rendered by @tycheg/reasonr-core with the
 // phone's host. A model change needs no new build of the app.
-import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
 import {
   Api, ApiError, LangContext, ScreenView, languages, randomUUID, receipt, renderRoot, sendReceipts,
@@ -80,6 +80,18 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
     sendReceipts(manifest?.receipts ? (batch) => api.receipts(manifest.app, batch) : null);
     return () => sendReceipts(null);
   }, [api, manifest]);
+  // A crash of the app is a receipt too (compiler plan 0048, O4); React
+  // Native's handler still runs after it.
+  useEffect(() => {
+    const eu = (globalThis as unknown as { ErrorUtils?: ErrorUtilsLike }).ErrorUtils;
+    if (!eu) return;
+    const previous = eu.getGlobalHandler();
+    eu.setGlobalHandler((e, fatal) => {
+      receipt("crash", "app");
+      previous(e, fatal);
+    });
+    return () => eu.setGlobalHandler(previous);
+  }, []);
   const navigate = useCallback((screen: string, params: Record<string, Value>) => {
     // The engine answers from another model (a rollout, compiler plan
     // 0046): the next screen comes with the new model's manifest.
@@ -176,20 +188,31 @@ function ScreenPage({ env0, place }: { env0: ScreenEnv; place: Place }) {
   const [after, setAfter] = useState<string | undefined>(place.after);
   const { api, manifest } = env0;
   const load = useCallback((pos?: string) => {
-    api.data(manifest.app, place.screen, place.params, pos).then(setData, (e) => setProblem(String(e)));
+    api.data(manifest.app, place.screen, place.params, pos).then(setData, (e) => {
+      receipt("failed", place.screen);
+      setProblem(String(e));
+    });
   }, [api, manifest.app, place]);
+  // The time from opening the screen to its first data (compiler plan 0048, O4).
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, [place.screen]);
   useEffect(() => {
     const hash = manifest.screens[place.screen];
     if (!hash) {
       setProblem(`The app has no screen ${place.screen}`);
       return;
     }
-    api.screen(manifest.app, place.screen, hash).then(setView, (e) => setProblem(String(e)));
+    api.screen(manifest.app, place.screen, hash).then(setView, (e) => {
+      receipt("failed", place.screen);
+      setProblem(String(e));
+    });
     load(place.after);
   }, [api, manifest, place, load]);
   const opened = !!view && !!data;
   useEffect(() => {
-    if (opened) receipt("screen", place.screen);
+    if (opened) receipt("screen", place.screen, Date.now() - openedAt.current);
   }, [opened, place.screen]);
   if (problem) return <Text testID="problem" style={{ padding: 16 }}>{problem}</Text>;
   if (!view || !data) return <Text style={{ padding: 16 }}>…</Text>;
@@ -286,4 +309,10 @@ export function Root(props: AppProps) {
   if (page) return <App key={page.gen} {...props} base={page.base} app={page.app} session={page.session} start={page.start} />;
   if (lesson) return <LessonMode {...props} board={lesson.board} engine={lesson.engine} />;
   return <App {...props} />;
+}
+
+/** React Native's global error handler. */
+interface ErrorUtilsLike {
+  getGlobalHandler(): (e: unknown, fatal?: boolean) => void;
+  setGlobalHandler(h: (e: unknown, fatal?: boolean) => void): void;
 }
