@@ -242,7 +242,7 @@ export function setPickFile(p: PickFile | null) {
 }
 
 /** FileInput: a photo from the camera or the gallery, stored for the command. */
-function FileInput({ value, onChange, error, rr }: Any) {
+function FileInput({ value, onChange, error, uploadFor, rr }: Any) {
   const t = useT();
   const { api } = useScreen();
   const [name, setName] = useState<string>((value as { name?: string } | undefined)?.name ?? "");
@@ -256,7 +256,7 @@ function FileInput({ value, onChange, error, rr }: Any) {
       const f = await picker(from);
       if (!f) return;
       const blob = await (await fetch(f.uri)).blob();
-      const up = await api.upload(blob, f.name);
+      const up = await api.upload(blob, f.name, uploadFor);
       setName(up.name);
       onChange(up.file);
     } catch (e) {
