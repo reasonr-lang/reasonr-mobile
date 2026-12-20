@@ -3,9 +3,9 @@
 // screens are the engine's, rendered by @tycheg/reasonr-core with the
 // phone's host. A model change needs no new build of the app.
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
+import { BackHandler, I18nManager, Linking, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
 import {
-  Api, ApiError, LangContext, ScreenView, deviceLang, pickLang, randomUUID, receipt, renderRoot, sendReceipts, setServedTexts, translate,
+  Api, ApiError, LangContext, ScreenView, deviceLang, dir, pickLang, randomUUID, receipt, renderRoot, sendReceipts, setServedTexts, translate,
   type Lang, type Login, type Manifest, type Msg, type Registry, type Screen, type ScreenData, type ScreenEnv, type Session, type Value,
 } from "@tycheg/reasonr-core";
 import { AssistantChat } from "./assistant";
@@ -84,6 +84,15 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
     setLangs(available);
     if (!available.includes(lang)) setLang(pickLang(available, manifest.lang));
   }, [manifest, lang]);
+  // A language written right to left (U2): React Native lays the app out
+  // so from its next start.
+  useEffect(() => {
+    const rtl = dir(lang) === "rtl";
+    if (I18nManager.isRTL !== rtl) {
+      I18nManager.allowRTL(rtl);
+      I18nManager.forceRTL(rtl);
+    }
+  }, [lang]);
   // The receipts: the UI test driver reads them; an app whose manifest asks
   // for them sends them to the engine too.
   useEffect(() => {
