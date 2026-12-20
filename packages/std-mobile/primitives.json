@@ -27,6 +27,7 @@
     "NumberInput",
     "PeriodInput",
     "PivotTable",
+    "PushToken",
     "Row",
     "Section",
     "Select",

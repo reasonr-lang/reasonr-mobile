@@ -2,17 +2,17 @@
 // of screens over the app's menu, a screen with its data, the messages; the
 // screens are the engine's, rendered by @tycheg/reasonr-core with the
 // phone's host. A model change needs no new build of the app.
-import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
-import { BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { BackHandler, I18nManager, Image, Linking, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
 import {
-  Api, ApiError, LangContext, ScreenView, languages, randomUUID, receipt, renderRoot, sendReceipts,
+  Api, ApiError, BrandContext, LangContext, ScreenView, deviceLang, dir, pickLang, randomUUID, receipt, renderRoot, sendReceipts, setServedTexts, translate,
   type Lang, type Login, type Manifest, type Msg, type Registry, type Screen, type ScreenData, type ScreenEnv, type Session, type Value,
 } from "@tycheg/reasonr-core";
 import { AssistantChat } from "./assistant";
 import { startBridge, testLink, type TestPage } from "./bridge";
 import { LessonMode, lessonLink } from "./lesson";
 import { labelProps } from "./host";
-import { tokens } from "./theme";
+import { applyTheme, tokens } from "./theme";
 
 export interface AppProps {
   /** The engine's address: http://10.0.2.2:8080 from the Android emulator. */
@@ -38,6 +38,8 @@ export interface ShellProps {
   messages: ReactNode;
   content: ReactNode;
   onLogout(): void;
+  /** The tenant's brand's logo (compiler plan 0053, U3), an absolute URL. */
+  logo?: string;
 }
 
 /** A place of the stack: a screen and its parameters; none — the app's menu. */
@@ -65,21 +67,53 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
   const [stack, setStack] = useState<Place[]>(start ? [start] : []);
   const [msgs, setMsgs] = useState<(Msg & { id: number })[]>([]);
   const [problem, setProblem] = useState("");
-  const [lang, setLang] = useState<Lang>(() => phoneLang());
+  const [lang, setLang] = useState<Lang>(() => deviceLang() ?? "en");
+  const [langs, setLangs] = useState<readonly string[] | undefined>();
   const api = useMemo(() => new Api(base, session, lang), [base, session, lang]);
   useEffect(() => {
     api.login().then(setLogin, (e) => setProblem(String(e)));
   }, [api]);
   useEffect(() => {
     if (!session) return;
-    api.manifest(app).then(setManifest, (e) => setProblem(e instanceof ApiError && e.status === 401 ? "Signed out" : String(e)));
+    api.manifest(app).then(setManifest, (e) => setProblem(e instanceof ApiError && e.status === 401 ? translate(lang, "signedOut") : String(e)));
   }, [api, app, session]);
+  // The app's languages (plan 0053, U1): the phone's among them, else the
+  // app's base language; the runtime's texts from the manifest.
+  useEffect(() => {
+    if (!manifest) return;
+    applyTheme(manifest.theme);
+    setServedTexts(manifest.lang, manifest.texts);
+    const available = manifest.languages ?? [manifest.lang];
+    setLangs(available);
+    if (!available.includes(lang)) setLang(pickLang(available, manifest.lang));
+  }, [manifest, lang]);
+  // A language written right to left (U2): React Native lays the app out
+  // so from its next start.
+  useEffect(() => {
+    const rtl = dir(lang) === "rtl";
+    if (I18nManager.isRTL !== rtl) {
+      I18nManager.allowRTL(rtl);
+      I18nManager.forceRTL(rtl);
+    }
+  }, [lang]);
   // The receipts: the UI test driver reads them; an app whose manifest asks
   // for them sends them to the engine too.
   useEffect(() => {
     sendReceipts(manifest?.receipts ? (batch) => api.receipts(manifest.app, batch) : null);
     return () => sendReceipts(null);
   }, [api, manifest]);
+  // A crash of the app is a receipt too (compiler plan 0048, O4); React
+  // Native's handler still runs after it.
+  useEffect(() => {
+    const eu = (globalThis as unknown as { ErrorUtils?: ErrorUtilsLike }).ErrorUtils;
+    if (!eu) return;
+    const previous = eu.getGlobalHandler();
+    eu.setGlobalHandler((e, fatal) => {
+      receipt("crash", "app");
+      previous(e, fatal);
+    });
+    return () => eu.setGlobalHandler(previous);
+  }, []);
   const navigate = useCallback((screen: string, params: Record<string, Value>) => {
     // The engine answers from another model (a rollout, compiler plan
     // 0046): the next screen comes with the new model's manifest.
@@ -104,7 +138,7 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
     setMsgs((old) => [...old, { ...m, id }]);
     setTimeout(() => setMsgs((old) => old.filter((x) => x.id !== id)), 6000);
   }, []);
-  const langState = useMemo(() => ({ lang, setLang }), [lang]);
+  const langState = useMemo(() => ({ lang, setLang, languages: langs }), [lang, langs]);
   if (problem) return <Centered><Text testID="problem">{problem}</Text></Centered>;
   if (!session) {
     if (!login) return <Centered><Text>…</Text></Centered>;
@@ -131,9 +165,11 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
   const Shell = shell ?? DefaultShell;
   return (
     <LangContext.Provider value={langState}>
-      <Shell title={top ? "" : manifest.title} user={session.label ?? ""} canBack={!!top} back={back} messages={messages} content={content}
+      <BrandContext.Provider value={manifest.theme}>
+      <Shell title={top ? "" : manifest.title} logo={manifest.theme?.logo && (manifest.theme.logo.startsWith("/") ? base + manifest.theme.logo : manifest.theme.logo)} user={session.label ?? ""} canBack={!!top} back={back} messages={messages} content={content}
         onLogout={() => { setSession(null); setManifest(null); setStack([]); }} />
       {login?.assistant && <AssistantChat api={api} />}
+      </BrandContext.Provider>
     </LangContext.Provider>
   );
 }
@@ -147,13 +183,6 @@ function Message({ m }: { m: Msg }) {
       <Text style={{ color: "#fff" }}>{m.text}</Text>
     </View>
   );
-}
-
-/** phoneLang is the phone's language, if the runtime has its texts. */
-function phoneLang(): Lang {
-  const locale = Intl.DateTimeFormat().resolvedOptions().locale ?? "en";
-  const l = locale.slice(0, 2).toLowerCase();
-  return (languages as readonly string[]).includes(l) ? (l as Lang) : "en";
 }
 
 /** The status bar's height on Android, where the app draws under it. */
@@ -176,20 +205,31 @@ function ScreenPage({ env0, place }: { env0: ScreenEnv; place: Place }) {
   const [after, setAfter] = useState<string | undefined>(place.after);
   const { api, manifest } = env0;
   const load = useCallback((pos?: string) => {
-    api.data(manifest.app, place.screen, place.params, pos).then(setData, (e) => setProblem(String(e)));
+    api.data(manifest.app, place.screen, place.params, pos).then(setData, (e) => {
+      receipt("failed", place.screen);
+      setProblem(String(e));
+    });
   }, [api, manifest.app, place]);
+  // The time from opening the screen to its first data (compiler plan 0048, O4).
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, [place.screen]);
   useEffect(() => {
     const hash = manifest.screens[place.screen];
     if (!hash) {
       setProblem(`The app has no screen ${place.screen}`);
       return;
     }
-    api.screen(manifest.app, place.screen, hash).then(setView, (e) => setProblem(String(e)));
+    api.screen(manifest.app, place.screen, hash).then(setView, (e) => {
+      receipt("failed", place.screen);
+      setProblem(String(e));
+    });
     load(place.after);
   }, [api, manifest, place, load]);
   const opened = !!view && !!data;
   useEffect(() => {
-    if (opened) receipt("screen", place.screen);
+    if (opened) receipt("screen", place.screen, Date.now() - openedAt.current);
   }, [opened, place.screen]);
   if (problem) return <Text testID="problem" style={{ padding: 16 }}>{problem}</Text>;
   if (!view || !data) return <Text style={{ padding: 16 }}>…</Text>;
@@ -206,7 +246,7 @@ function ScreenPage({ env0, place }: { env0: ScreenEnv; place: Place }) {
   );
 }
 
-function DefaultShell({ title, user, canBack, back, messages, content, onLogout }: ShellProps) {
+function DefaultShell({ title, user, canBack, back, messages, content, onLogout, logo }: ShellProps) {
   return (
     <SafeArea style={{ backgroundColor: tokens.background }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: tokens.card,
@@ -216,6 +256,7 @@ function DefaultShell({ title, user, canBack, back, messages, content, onLogout 
             <Text style={{ fontSize: 18, color: tokens.accent }}>‹</Text>
           </Pressable>
         )}
+        {!canBack && logo && <Image testID="shell:logo" source={{ uri: logo }} style={{ width: 28, height: 28 }} resizeMode="contain" />}
         <Text style={{ flex: 1, fontSize: 18, fontWeight: "600", color: tokens.text }}>{title}</Text>
         <Pressable testID="logout" accessibilityLabel="logout" onPress={onLogout}>
           <Text style={{ color: tokens.muted }}>{user}</Text>
@@ -286,4 +327,10 @@ export function Root(props: AppProps) {
   if (page) return <App key={page.gen} {...props} base={page.base} app={page.app} session={page.session} start={page.start} />;
   if (lesson) return <LessonMode {...props} board={lesson.board} engine={lesson.engine} />;
   return <App {...props} />;
+}
+
+/** React Native's global error handler. */
+interface ErrorUtilsLike {
+  getGlobalHandler(): (e: unknown, fatal?: boolean) => void;
+  setGlobalHandler(h: (e: unknown, fatal?: boolean) => void): void;
 }

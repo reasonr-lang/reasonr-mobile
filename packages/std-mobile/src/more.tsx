@@ -4,7 +4,7 @@
 // the camera, the menu's groups. The same properties as the web's.
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput as RNTextInput, View } from "react-native";
-import { labelProps, tokens, useLabel, useLang, useScreen, useT, type Item } from "@tycheg/reasonr-mobile";
+import { deviceToken, labelProps, tokens, useLabel, useLang, useScreen, useT, type Item } from "@tycheg/reasonr-mobile";
 
 type Any = Record<string, any>;
 
@@ -242,7 +242,7 @@ export function setPickFile(p: PickFile | null) {
 }
 
 /** FileInput: a photo from the camera or the gallery, stored for the command. */
-function FileInput({ value, onChange, error, rr }: Any) {
+function FileInput({ value, onChange, error, uploadFor, rr }: Any) {
   const t = useT();
   const { api } = useScreen();
   const [name, setName] = useState<string>((value as { name?: string } | undefined)?.name ?? "");
@@ -256,7 +256,7 @@ function FileInput({ value, onChange, error, rr }: Any) {
       const f = await picker(from);
       if (!f) return;
       const blob = await (await fetch(f.uri)).blob();
-      const up = await api.upload(blob, f.name);
+      const up = await api.upload(blob, f.name, uploadFor);
       setName(up.name);
       onChange(up.file);
     } catch (e) {
@@ -284,9 +284,54 @@ function FileInput({ value, onChange, error, rr }: Any) {
   );
 }
 
+export type GetPushToken = () => Promise<string | null>;
+let pushToken: GetPushToken | null = null;
+
+/**
+ * setPushToken gives PushToken the phone's push token (compiler plan 0053,
+ * U4): the app asks the platform for it — expo-notifications'
+ * getExpoPushTokenAsync, which the engine's push integration sends to
+ * through Expo's service.
+ */
+export function setPushToken(p: GetPushToken | null) {
+  pushToken = p;
+}
+
+/** PushToken: the phone's push token; in test mode without one, a token the phone keeps. */
+function PushToken({ value, onChange, error, rr }: Any) {
+  const t = useT();
+  const { manifest } = useScreen();
+  const [failed, setFailed] = useState<string>();
+  useEffect(() => {
+    // Only an untouched field asks the phone: one emptied on purpose stays empty.
+    if (value !== undefined && value !== null) return;
+    let stopped = false;
+    (pushToken ? pushToken() : Promise.resolve(null))
+      .catch((e: unknown) => {
+        setFailed(String((e as Error).message ?? e));
+        return null;
+      })
+      .then((token) => {
+        if (stopped) return;
+        if (token || manifest.test) onChange(token ?? deviceToken());
+        else setFailed((f) => f ?? "no push token");
+      });
+    return () => {
+      stopped = true;
+    };
+  }, [value, onChange, manifest.test]);
+  return (
+    <View {...labelProps(rr.root)} style={{ gap: 4 }}>
+      <Text style={{ color: tokens.muted }}>{value ? t("pushReady") : t("pushAsking")}</Text>
+      {failed ? <Text style={{ color: tokens.danger }}>{t("pushRefused").replace("{why}", failed)}</Text> : null}
+      <Invalid error={error} />
+    </View>
+  );
+}
+
 /** The primitives of this file by their names in std/ui.rr. */
 export const more = {
   Countdown, Stepper, With, MenuGroup,
   DateInput, TimeInput, DateTimeInput, DurationInput, WhenInput,
-  MultiSelect, EntityPicker, SuggestInput, FileInput,
+  MultiSelect, EntityPicker, SuggestInput, FileInput, PushToken,
 };
