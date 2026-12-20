@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { BackHandler, Linking, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
 import {
-  Api, ApiError, LangContext, ScreenView, languages, randomUUID, receipt, renderRoot, sendReceipts,
+  Api, ApiError, LangContext, ScreenView, deviceLang, pickLang, randomUUID, receipt, renderRoot, sendReceipts, setServedTexts, translate,
   type Lang, type Login, type Manifest, type Msg, type Registry, type Screen, type ScreenData, type ScreenEnv, type Session, type Value,
 } from "@tycheg/reasonr-core";
 import { AssistantChat } from "./assistant";
@@ -65,15 +65,25 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
   const [stack, setStack] = useState<Place[]>(start ? [start] : []);
   const [msgs, setMsgs] = useState<(Msg & { id: number })[]>([]);
   const [problem, setProblem] = useState("");
-  const [lang, setLang] = useState<Lang>(() => phoneLang());
+  const [lang, setLang] = useState<Lang>(() => deviceLang() ?? "en");
+  const [langs, setLangs] = useState<readonly string[] | undefined>();
   const api = useMemo(() => new Api(base, session, lang), [base, session, lang]);
   useEffect(() => {
     api.login().then(setLogin, (e) => setProblem(String(e)));
   }, [api]);
   useEffect(() => {
     if (!session) return;
-    api.manifest(app).then(setManifest, (e) => setProblem(e instanceof ApiError && e.status === 401 ? "Signed out" : String(e)));
+    api.manifest(app).then(setManifest, (e) => setProblem(e instanceof ApiError && e.status === 401 ? translate(lang, "signedOut") : String(e)));
   }, [api, app, session]);
+  // The app's languages (plan 0053, U1): the phone's among them, else the
+  // app's base language; the runtime's texts from the manifest.
+  useEffect(() => {
+    if (!manifest) return;
+    setServedTexts(manifest.lang, manifest.texts);
+    const available = manifest.languages ?? [manifest.lang];
+    setLangs(available);
+    if (!available.includes(lang)) setLang(pickLang(available, manifest.lang));
+  }, [manifest, lang]);
   // The receipts: the UI test driver reads them; an app whose manifest asks
   // for them sends them to the engine too.
   useEffect(() => {
@@ -116,7 +126,7 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
     setMsgs((old) => [...old, { ...m, id }]);
     setTimeout(() => setMsgs((old) => old.filter((x) => x.id !== id)), 6000);
   }, []);
-  const langState = useMemo(() => ({ lang, setLang }), [lang]);
+  const langState = useMemo(() => ({ lang, setLang, languages: langs }), [lang, langs]);
   if (problem) return <Centered><Text testID="problem">{problem}</Text></Centered>;
   if (!session) {
     if (!login) return <Centered><Text>…</Text></Centered>;
@@ -159,13 +169,6 @@ function Message({ m }: { m: Msg }) {
       <Text style={{ color: "#fff" }}>{m.text}</Text>
     </View>
   );
-}
-
-/** phoneLang is the phone's language, if the runtime has its texts. */
-function phoneLang(): Lang {
-  const locale = Intl.DateTimeFormat().resolvedOptions().locale ?? "en";
-  const l = locale.slice(0, 2).toLowerCase();
-  return (languages as readonly string[]).includes(l) ? (l as Lang) : "en";
 }
 
 /** The status bar's height on Android, where the app draws under it. */

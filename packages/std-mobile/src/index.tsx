@@ -5,7 +5,7 @@
 // the runtime's automatic UI; the platform's check lists it (implemented).
 import { useState, type ReactNode } from "react";
 import { Modal, Pressable, Switch, Text, TextInput as RNTextInput, View } from "react-native";
-import { drivenByTest, labelProps, tokens, useLabel, useLang, useScreen, useT, type Item, type Page, type Registry, type RowItem } from "@tycheg/reasonr-mobile";
+import { drivenByTest, labelProps, tokens, useLabel, useScreen, useT, type Item, type Page, type Registry, type RowItem } from "@tycheg/reasonr-mobile";
 import { analytics } from "./analytics";
 import { more } from "./more";
 
@@ -96,7 +96,7 @@ function Table(p: Any) {
     <View {...labelProps(p.rr.root)} style={{ gap: 8 }}>
       {((p.filters ?? []) as Item[]).map((f) => <View key={f.key}><Caption>{f.label}</Caption>{f.node}</View>)}
       <QueryErrors errors={p.errors} />
-      {rows.length === 0 && !p.loading && !p.errors?.length && <Text style={{ color: tokens.muted }}>{useLang().lang === "de" ? "Noch nichts" : "Nothing yet"}</Text>}
+      {rows.length === 0 && !p.loading && !p.errors?.length && <Text style={{ color: tokens.muted }}>{t("nothingYet")}</Text>}
       {rows.map((row, i) => (
         <Pressable key={i} {...labelProps(p.rr.item(row))} onPress={() => p.onOpen?.(row)} disabled={!p.onOpen}
           style={{ backgroundColor: tokens.card, borderRadius: 8, padding: 12, gap: 4 }}>

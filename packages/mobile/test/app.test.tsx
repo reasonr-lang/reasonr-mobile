@@ -50,6 +50,23 @@ describe("the mobile runtime", () => {
     await waitFor(() => expect(screen.getByTestId("menu:Admin")).toBeTruthy());
   });
 
+  // The runtime's texts come with the manifest (compiler plan 0053, U1): an
+  // app in a language the runtime has none of speaks it, its empty table too.
+  it("speaks the manifest's language and its runtime's texts", async () => {
+    const fr = { ...manifest, lang: "fr", languages: ["fr"], texts: { nothingYet: "Rien pour l'instant" } };
+    const fetch0 = globalThis.fetch;
+    globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      if (url.pathname === "/app/Admin") return respond(fr);
+      if (url.pathname === "/app/Admin/Ordering.AdminOrders") return respond({ nodes: { "3": { data: { items: [], next: null } } } });
+      return fetch0(input, init);
+    }) as unknown as typeof fetch;
+    await render(<App base="http://engine.test" app="Admin" primitives={primitives} session={{ authorization: "Test actor=Staff:s1, role=admin", label: "s1" }} />);
+    await waitFor(() => expect(screen.getByTestId("menu:Admin")).toBeTruthy());
+    await fireEvent.press(screen.getByTestId("link:Ordering.AdminOrders"));
+    await waitFor(() => expect(screen.getByText("Rien pour l'instant")).toBeTruthy());
+  });
+
   // The core repeats a request the engine is out of reach for (retryWaits,
   // about 6 s in all) before the app says so.
   it("says what is wrong when the engine cannot be reached", async () => {
