@@ -3,13 +3,29 @@
 // looks for them and calls back the runtime.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
-import { primitives, left, setPickFile } from "@tycheg/reasonr-std-mobile";
+import { primitives, left, setPickFile, setPushToken } from "@tycheg/reasonr-std-mobile";
 import { ScreenContext, type ScreenEnv } from "@tycheg/reasonr-mobile";
 import { env, rr, Screen } from "./helpers";
 
 const P = primitives as Record<string, (p: any) => any>;
 
 describe("the catalog for phones, more", () => {
+  it("PushToken: the phone's push token, else in test mode a token the phone keeps", async () => {
+    const change = jest.fn();
+    setPushToken(async () => "ExponentPushToken[abc]");
+    await render(<Screen><P.PushToken onChange={change} rr={rr("T.Token")} /></Screen>);
+    await waitFor(() => expect(change).toHaveBeenCalledWith("ExponentPushToken[abc]"));
+    setPushToken(null);
+    const inTest = jest.fn();
+    await render(<ScreenContext.Provider value={{ ...env, manifest: { ...env.manifest, test: true } } as ScreenEnv}><P.PushToken onChange={inTest} rr={rr("T.Token")} /></ScreenContext.Provider>);
+    await waitFor(() => expect(inTest).toHaveBeenCalled());
+    expect(inTest.mock.calls[0][0]).toMatch(/^device-/);
+    const none = jest.fn();
+    await render(<Screen><P.PushToken onChange={none} rr={rr("T.Token")} /></Screen>);
+    await waitFor(() => expect(screen.getByText(/no push token/)).toBeTruthy());
+    expect(none).not.toHaveBeenCalled();
+  });
+
   it("Countdown: the time left, then overdue", async () => {
     expect(left(65_000)).toBe("1:05");
     expect(left(3_725_000)).toBe("1:02:05");

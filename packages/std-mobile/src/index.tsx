@@ -9,7 +9,7 @@ import { drivenByTest, labelProps, tokens, useLabel, useScreen, useT, type Item,
 import { analytics } from "./analytics";
 import { more } from "./more";
 
-export { left, setPickFile, type PickFile } from "./more";
+export { left, setPickFile, setPushToken, type GetPushToken, type PickFile } from "./more";
 
 type Any = Record<string, any>;
 
