@@ -1,7 +1,7 @@
 // The mobile runtime: the test sign-in, the app's menu, a screen with its
 // data, its labels as the phone's testIDs, a command and its result.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { App } from "@tycheg/reasonr-mobile";
+import { App, applyTheme, tokens } from "@tycheg/reasonr-mobile";
 import { primitives } from "@tycheg/reasonr-std-mobile";
 import manifest from "./fixtures/admin.manifest.json";
 import ordersView from "./fixtures/admin.orders.json";
@@ -65,6 +65,21 @@ describe("the mobile runtime", () => {
     await waitFor(() => expect(screen.getByTestId("menu:Admin")).toBeTruthy());
     await fireEvent.press(screen.getByTestId("link:Ordering.AdminOrders"));
     await waitFor(() => expect(screen.getByText("Rien pour l'instant")).toBeTruthy());
+  });
+
+  // The tenant's brand (compiler plan 0053, U3): the manifest's theme puts
+  // its colours into the tokens, its logo beside the menu's title.
+  it("wears the tenant's brand", async () => {
+    const branded = { ...manifest, theme: { name: "lonestar", tokens: { primary: "#b3261e", background: "#faf6f0" }, logo: "/brand/lonestar.png" } };
+    const fetch0 = globalThis.fetch;
+    globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      new URL(String(input)).pathname === "/app/Admin" ? respond(branded) : fetch0(input, init)) as unknown as typeof fetch;
+    await render(<App base="http://engine.test" app="Admin" primitives={primitives} session={{ authorization: "Test actor=Staff:s1, role=admin", label: "s1" }} />);
+    await waitFor(() => expect(screen.getByTestId("menu:Admin")).toBeTruthy());
+    expect(tokens.accent).toBe("#b3261e");
+    expect(screen.getByTestId("shell:logo").props.source.uri).toBe("http://engine.test/brand/lonestar.png");
+    applyTheme(undefined);
+    expect(tokens.accent).toBe("#1677ff");
   });
 
   // The core repeats a request the engine is out of reach for (retryWaits,

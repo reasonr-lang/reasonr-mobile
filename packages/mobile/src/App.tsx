@@ -3,16 +3,16 @@
 // screens are the engine's, rendered by @tycheg/reasonr-core with the
 // phone's host. A model change needs no new build of the app.
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { BackHandler, I18nManager, Linking, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
+import { BackHandler, I18nManager, Image, Linking, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
 import {
-  Api, ApiError, LangContext, ScreenView, deviceLang, dir, pickLang, randomUUID, receipt, renderRoot, sendReceipts, setServedTexts, translate,
+  Api, ApiError, BrandContext, LangContext, ScreenView, deviceLang, dir, pickLang, randomUUID, receipt, renderRoot, sendReceipts, setServedTexts, translate,
   type Lang, type Login, type Manifest, type Msg, type Registry, type Screen, type ScreenData, type ScreenEnv, type Session, type Value,
 } from "@tycheg/reasonr-core";
 import { AssistantChat } from "./assistant";
 import { startBridge, testLink, type TestPage } from "./bridge";
 import { LessonMode, lessonLink } from "./lesson";
 import { labelProps } from "./host";
-import { tokens } from "./theme";
+import { applyTheme, tokens } from "./theme";
 
 export interface AppProps {
   /** The engine's address: http://10.0.2.2:8080 from the Android emulator. */
@@ -38,6 +38,8 @@ export interface ShellProps {
   messages: ReactNode;
   content: ReactNode;
   onLogout(): void;
+  /** The tenant's brand's logo (compiler plan 0053, U3), an absolute URL. */
+  logo?: string;
 }
 
 /** A place of the stack: a screen and its parameters; none — the app's menu. */
@@ -79,6 +81,7 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
   // app's base language; the runtime's texts from the manifest.
   useEffect(() => {
     if (!manifest) return;
+    applyTheme(manifest.theme);
     setServedTexts(manifest.lang, manifest.texts);
     const available = manifest.languages ?? [manifest.lang];
     setLangs(available);
@@ -162,9 +165,11 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
   const Shell = shell ?? DefaultShell;
   return (
     <LangContext.Provider value={langState}>
-      <Shell title={top ? "" : manifest.title} user={session.label ?? ""} canBack={!!top} back={back} messages={messages} content={content}
+      <BrandContext.Provider value={manifest.theme}>
+      <Shell title={top ? "" : manifest.title} logo={manifest.theme?.logo && (manifest.theme.logo.startsWith("/") ? base + manifest.theme.logo : manifest.theme.logo)} user={session.label ?? ""} canBack={!!top} back={back} messages={messages} content={content}
         onLogout={() => { setSession(null); setManifest(null); setStack([]); }} />
       {login?.assistant && <AssistantChat api={api} />}
+      </BrandContext.Provider>
     </LangContext.Provider>
   );
 }
@@ -241,7 +246,7 @@ function ScreenPage({ env0, place }: { env0: ScreenEnv; place: Place }) {
   );
 }
 
-function DefaultShell({ title, user, canBack, back, messages, content, onLogout }: ShellProps) {
+function DefaultShell({ title, user, canBack, back, messages, content, onLogout, logo }: ShellProps) {
   return (
     <SafeArea style={{ backgroundColor: tokens.background }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: tokens.card,
@@ -251,6 +256,7 @@ function DefaultShell({ title, user, canBack, back, messages, content, onLogout 
             <Text style={{ fontSize: 18, color: tokens.accent }}>‹</Text>
           </Pressable>
         )}
+        {!canBack && logo && <Image testID="shell:logo" source={{ uri: logo }} style={{ width: 28, height: 28 }} resizeMode="contain" />}
         <Text style={{ flex: 1, fontSize: 18, fontWeight: "600", color: tokens.text }}>{title}</Text>
         <Pressable testID="logout" accessibilityLabel="logout" onPress={onLogout}>
           <Text style={{ color: tokens.muted }}>{user}</Text>
