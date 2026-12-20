@@ -288,7 +288,7 @@ export type GetPushToken = () => Promise<string | null>;
 let pushToken: GetPushToken | null = null;
 
 /**
- * setPushToken gives PushToken the phone's push token (compiler plan 0053,
+ * setPushToken gives DevicePushToken the phone's push token (compiler plan 0053,
  * U4): the app asks the platform for it — expo-notifications'
  * getExpoPushTokenAsync, which the engine's push integration sends to
  * through Expo's service.
@@ -297,8 +297,8 @@ export function setPushToken(p: GetPushToken | null) {
   pushToken = p;
 }
 
-/** PushToken: the phone's push token; in test mode without one, a token the phone keeps. */
-function PushToken({ value, onChange, error, rr }: Any) {
+/** DevicePushToken: the phone's push token; in test mode without one, a token the phone keeps. */
+function DevicePushToken({ value, onChange, error, rr }: Any) {
   const t = useT();
   const { manifest } = useScreen();
   const [failed, setFailed] = useState<string>();
@@ -333,5 +333,5 @@ function PushToken({ value, onChange, error, rr }: Any) {
 export const more = {
   Countdown, Stepper, With, MenuGroup,
   DateInput, TimeInput, DateTimeInput, DurationInput, WhenInput,
-  MultiSelect, EntityPicker, SuggestInput, FileInput, PushToken,
+  MultiSelect, EntityPicker, SuggestInput, FileInput, DevicePushToken,
 };
