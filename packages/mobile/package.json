@@ -1,6 +1,6 @@
 {
   "name": "@tycheg/reasonr-mobile",
-  "version": "0.7.10",
+  "version": "0.7.11",
   "description": "The ReasonR mobile runtime on React Native (Expo): the app shell over @tycheg/reasonr-core, the screens the engine serves, labels for UI tests",
   "license": "Apache-2.0",
   "repository": {
@@ -10,7 +10,7 @@
   },
   "main": "src/index.ts",
   "dependencies": {
-    "@tycheg/reasonr-core": "0.7.10",
+    "@tycheg/reasonr-core": "0.7.11",
     "expo-crypto": "~58.0.9"
   },
   "peerDependencies": {
