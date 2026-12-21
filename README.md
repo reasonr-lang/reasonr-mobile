@@ -1,5 +1,7 @@
 # reasonr-mobile
 
+[![CI](https://github.com/reasonr-lang/reasonr-mobile/actions/workflows/ci.yml/badge.svg)](https://github.com/reasonr-lang/reasonr-mobile/actions/workflows/ci.yml) [![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Freasonr-lang%2Freasonr-site%2Fstatus%2Freasonr-mobile%2Fcoverage.json)](https://reasonr.dev/status/) [![tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Freasonr-lang%2Freasonr-site%2Fstatus%2Freasonr-mobile%2Ftests.json)](https://reasonr.dev/status/) [![release](https://img.shields.io/github/v/tag/reasonr-lang/reasonr-mobile?filter=v*&label=release)](https://github.com/reasonr-lang/reasonr-mobile/tags) [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 The ReasonR mobile runtime on React Native with Expo ([plan 0044](https://github.com/reasonr-lang/reasonr-compiler/blob/main/docs/plans/0044-mobile.md)): an app's screens served by the engine, rendered on the phone by the same core as the web's (`@reasonr/core`).
 
 | Package | What it is |

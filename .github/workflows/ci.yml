@@ -28,6 +28,17 @@ jobs:
         run: make api-diff
       - name: the runtime, the catalog, the driver
         run: make check
+      - name: the coverage and the tests' numbers for the badges (plan 0061, C3)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: npx jest --coverage --coverageReporters=json-summary --json --outputFile=test.json
+      - uses: reasonr-lang/reasonr-site/.github/actions/status@main
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          repo: reasonr-mobile
+          ts: coverage/coverage-summary.json
+          tests: test.json
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          app-key: ${{ secrets.RELEASE_APP_KEY }}
 
   # The template's tests through the runtime's app on an Android emulator
   # (compiler plan 0044, M5): the driver of this checkout, linked into a
