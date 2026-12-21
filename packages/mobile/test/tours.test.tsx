@@ -47,3 +47,10 @@ describe("the tours on the phone", () => {
     expect(screen.getByText("Only from the menu")).toBeTruthy();
   });
 });
+
+describe("hints on the phone", () => {
+  it("a node's hint is its accessibility hint", () => {
+    const { labelProps } = jest.requireActual("@reasonr/mobile") as typeof import("@reasonr/mobile");
+    expect(labelProps({ testID: "place:Driver.Duty:Unit.GoAvailable", "data-rr-hint": "Go on duty to get offers" })).toMatchObject({ accessibilityHint: "Go on duty to get offers" });
+  });
+});

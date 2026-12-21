@@ -26,6 +26,8 @@ export function labelProps(a?: Attrs) {
   if (!a) return {};
   const out: Record<string, unknown> = { testID: a.testID, accessibilityLabel: a.accessibilityLabel };
   if (a[valueAttr] !== undefined) out.accessibilityValue = { text: a[valueAttr] };
+  // A node's @hint (compiler plan 0059): the screen reader says it.
+  if (a["data-rr-hint"] !== undefined) out.accessibilityHint = a["data-rr-hint"];
   return out;
 }
 
