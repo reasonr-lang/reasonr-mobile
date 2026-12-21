@@ -6,7 +6,7 @@
 // (tour:step, tour:text, tour:next, tour:skip, help, help:tour:<name>).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
-import { onCommandDone, receipt, type Manifest, type Tour } from "@reasonr/core";
+import { onCommandDone, receipt, toursStartThemselves, type Manifest, type Tour } from "@reasonr/core";
 import { labelProps } from "./host";
 import { tokens } from "./theme";
 
@@ -61,7 +61,7 @@ export function Tours({ manifest, user, screen, navigate }: ToursProps) {
   const [menu, setMenu] = useState(false);
 
   useEffect(() => {
-    if (tour) return;
+    if (tour || !toursStartThemselves()) return;
     const next = startable(tours, manifest.features ?? [], p)[0];
     if (next) {
       setTour(next);
