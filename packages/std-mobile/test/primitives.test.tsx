@@ -2,7 +2,7 @@
 // where the test driver looks for them, and calls back the runtime.
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Text } from "react-native";
-import { primitives } from "@tycheg/reasonr-std-mobile";
+import { primitives } from "@reasonr/std-mobile";
 import { rr, Screen } from "./helpers";
 
 const P = primitives as Record<string, (p: any) => any>;

@@ -1,8 +1,8 @@
 // The mobile runtime: the test sign-in, the app's menu, a screen with its
 // data, its labels as the phone's testIDs, a command and its result.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { App, applyTheme, tokens } from "@tycheg/reasonr-mobile";
-import { primitives } from "@tycheg/reasonr-std-mobile";
+import { App, applyTheme, tokens } from "@reasonr/mobile";
+import { primitives } from "@reasonr/std-mobile";
 import manifest from "./fixtures/admin.manifest.json";
 import ordersView from "./fixtures/admin.orders.json";
 

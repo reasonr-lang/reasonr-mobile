@@ -3,8 +3,8 @@
 // looks for them and calls back the runtime.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
-import { primitives, left, setPickFile, setPushToken } from "@tycheg/reasonr-std-mobile";
-import { ScreenContext, type ScreenEnv } from "@tycheg/reasonr-mobile";
+import { primitives, left, setPickFile, setPushToken } from "@reasonr/std-mobile";
+import { ScreenContext, type ScreenEnv } from "@reasonr/mobile";
 import { env, rr, Screen } from "./helpers";
 
 const P = primitives as Record<string, (p: any) => any>;

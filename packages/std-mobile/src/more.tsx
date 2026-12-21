@@ -4,7 +4,7 @@
 // the camera, the menu's groups. The same properties as the web's.
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput as RNTextInput, View } from "react-native";
-import { deviceToken, labelProps, tokens, useLabel, useLang, useScreen, useT, type Item } from "@tycheg/reasonr-mobile";
+import { deviceToken, labelProps, tokens, useLabel, useLang, useScreen, useT, type Item } from "@reasonr/mobile";
 
 type Any = Record<string, any>;
 

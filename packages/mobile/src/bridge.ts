@@ -14,7 +14,7 @@
 //   ids, target, zone, hasInput, setInput, receipts, value — the core's hooks.
 // Each open is a generation: an answer to a request of an earlier one is
 // not the new page's.
-import type { Session, Value } from "@tycheg/reasonr-core";
+import type { Session, Value } from "@reasonr/core";
 
 /** A page the driver opened: the app's props. */
 export interface TestPage {

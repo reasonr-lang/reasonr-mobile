@@ -87,9 +87,9 @@ jobs:
       - name: reasonr, and reasonrd with this driver
         run: |
           v=$(sed -n 's/^engine: .* //p' .github/reasonrd.yaml)
-          go install github.com/tycheg/reasonr-engine/cmd/reasonr-build@$v
-          go install github.com/tycheg/reasonr-compiler/cmd/reasonr@$v
-          "$(go env GOPATH)/bin/reasonr-build" -f .github/reasonrd.yaml -replace github.com/tycheg/reasonr-mobile/driver="$PWD/driver" -o "$(go env GOPATH)/bin/reasonrd"
+          go install github.com/reasonr-lang/reasonr-engine/cmd/reasonr-build@$v
+          go install github.com/reasonr-lang/reasonr-compiler/cmd/reasonr@$v
+          "$(go env GOPATH)/bin/reasonr-build" -f .github/reasonrd.yaml -replace github.com/reasonr-lang/reasonr-mobile/driver="$PWD/driver" -o "$(go env GOPATH)/bin/reasonrd"
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: the template, the runtime's app for the emulator, Appium
         run: |

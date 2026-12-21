@@ -1,16 +1,16 @@
 {
-  "name": "@tycheg/reasonr-std-mobile",
+  "name": "@reasonr/std-mobile",
   "version": "0.7.11",
   "description": "The ReasonR standard primitives on React Native: the same interfaces as the web's catalog, the phone's own components",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tycheg/reasonr-mobile.git",
+    "url": "git+https://github.com/reasonr-lang/reasonr-mobile.git",
     "directory": "packages/std-mobile"
   },
   "main": "src/index.tsx",
   "dependencies": {
-    "@tycheg/reasonr-mobile": "0.7.11"
+    "@reasonr/mobile": "0.7.11"
   },
   "peerDependencies": {
     "react": ">=19",

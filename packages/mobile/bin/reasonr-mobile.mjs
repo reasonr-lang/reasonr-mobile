@@ -4,7 +4,7 @@
 //
 //   reasonr-mobile manifest [--catalog dir] [-o reasonr-mobile.json]
 //       the primitives the build implements: the standard catalog's
-//       (@tycheg/reasonr-std-mobile), the platform's own (catalog/*.tsx),
+//       (@reasonr/std-mobile), the platform's own (catalog/*.tsx),
 //       the apps' own (catalogs/<App>/*.tsx); the engine's check reads it
 //       (ingress.ui.mobile)
 //   reasonr-mobile types --model dir [--out types]
@@ -104,7 +104,7 @@ function build(platform, out) {
 
 switch (cmd) {
   case "manifest": {
-    const std = JSON.parse(readFileSync(require.resolve("@tycheg/reasonr-std-mobile/primitives.json"), "utf8")).std;
+    const std = JSON.parse(readFileSync(require.resolve("@reasonr/std-mobile/primitives.json"), "utf8")).std;
     const out = { std, primitives: primitivesIn(resolve(flag("--catalog", "catalog"))), apps: {} };
     const apps = resolve("catalogs");
     if (existsSync(apps)) {

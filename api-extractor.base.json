@@ -31,11 +31,11 @@
           "node"
         ],
         "paths": {
-          "@tycheg/reasonr-mobile": [
+          "@reasonr/mobile": [
             "./.api/dts/packages/mobile/src/index.d.ts"
           ],
-          "@tycheg/reasonr-core": [
-            "./.api/node_modules/@tycheg/reasonr-core/index.d.ts"
+          "@reasonr/core": [
+            "./.api/node_modules/@reasonr/core/index.d.ts"
           ]
         }
       },

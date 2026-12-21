@@ -1,11 +1,11 @@
-// @tycheg/reasonr-std-mobile is the standard catalog on React Native
+// @reasonr/std-mobile is the standard catalog on React Native
 // (compiler plan 0044, M3): each primitive takes the same properties as the
 // web's (the interfaces of reasonr build --ui-types) and puts its rr labels
 // on its elements with labelProps. A standard primitive it lacks shows as
 // the runtime's automatic UI; the platform's check lists it (implemented).
 import { useState, type ReactNode } from "react";
 import { Modal, Pressable, Switch, Text, TextInput as RNTextInput, View } from "react-native";
-import { drivenByTest, labelProps, tokens, useLabel, useScreen, useT, type Item, type Page, type Registry, type RowItem } from "@tycheg/reasonr-mobile";
+import { drivenByTest, labelProps, tokens, useLabel, useScreen, useT, type Item, type Page, type Registry, type RowItem } from "@reasonr/mobile";
 import { analytics } from "./analytics";
 import { more } from "./more";
 

@@ -23,11 +23,11 @@ import (
 	"strings"
 	"time"
 
-	reasonr "github.com/tycheg/reasonr-compiler"
-	"github.com/tycheg/reasonr-engine/kind"
-	"github.com/tycheg/reasonr-engine/port/registry"
+	reasonr "github.com/reasonr-lang/reasonr-compiler"
+	"github.com/reasonr-lang/reasonr-engine/kind"
+	"github.com/reasonr-lang/reasonr-engine/port/registry"
 
-	"github.com/tycheg/reasonr-web/driver/places"
+	"github.com/reasonr-lang/reasonr-web/driver/places"
 )
 
 // A binary that links the package has reasonrd test --driver mobile and

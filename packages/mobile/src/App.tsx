@@ -1,13 +1,13 @@
 // The mobile app shell (compiler plan 0044): sign-in, the manifest, a stack
 // of screens over the app's menu, a screen with its data, the messages; the
-// screens are the engine's, rendered by @tycheg/reasonr-core with the
+// screens are the engine's, rendered by @reasonr/core with the
 // phone's host. A model change needs no new build of the app.
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { BackHandler, I18nManager, Image, Linking, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
 import {
   Api, ApiError, BrandContext, LangContext, ScreenView, deviceLang, dir, pickLang, randomUUID, receipt, renderRoot, sendReceipts, setServedTexts, translate,
   type Lang, type Login, type Manifest, type Msg, type Registry, type Screen, type ScreenData, type ScreenEnv, type Session, type Value,
-} from "@tycheg/reasonr-core";
+} from "@reasonr/core";
 import { AssistantChat } from "./assistant";
 import { startBridge, testLink, type TestPage } from "./bridge";
 import { LessonMode, lessonLink } from "./lesson";

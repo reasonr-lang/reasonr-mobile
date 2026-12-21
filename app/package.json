@@ -1,5 +1,5 @@
 {
-  "name": "@tycheg/reasonr-mobile-app",
+  "name": "@reasonr/mobile-app",
   "private": true,
   "version": "0.7.11",
   "main": "index.ts",
@@ -8,8 +8,8 @@
     "android": "expo start --android"
   },
   "dependencies": {
-    "@tycheg/reasonr-mobile": "0.7.11",
-    "@tycheg/reasonr-std-mobile": "0.7.11",
+    "@reasonr/mobile": "0.7.11",
+    "@reasonr/std-mobile": "0.7.11",
     "expo": "~58.1.3",
     "expo-crypto": "~58.0.9",
     "expo-status-bar": "~58.0.6",

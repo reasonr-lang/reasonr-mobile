@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tycheg/reasonr-web/driver/places"
+	"github.com/reasonr-lang/reasonr-web/driver/places"
 )
 
 // app plays the runtime's side of the bridge: it asks for commands and

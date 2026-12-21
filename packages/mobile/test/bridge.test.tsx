@@ -3,8 +3,8 @@
 // app API's answers reach the driver with the page's generation.
 import { render, screen, waitFor } from "@testing-library/react-native";
 import { Linking } from "react-native";
-import { Root, parsePath, testLink } from "@tycheg/reasonr-mobile";
-import { primitives } from "@tycheg/reasonr-std-mobile";
+import { Root, parsePath, testLink } from "@reasonr/mobile";
+import { primitives } from "@reasonr/std-mobile";
 import manifest from "./fixtures/admin.manifest.json";
 import ordersView from "./fixtures/admin.orders.json";
 

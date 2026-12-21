@@ -1,7 +1,7 @@
 // The assistant's chat on the phone: an answer with its instruction's
 // link, a proposed command run once the user confirms it.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { AssistantChat, type Api } from "@tycheg/reasonr-mobile";
+import { AssistantChat, type Api } from "@reasonr/mobile";
 
 describe("the assistant's chat on the phone", () => {
   it("answers with a link, proposes a command and runs it once confirmed", async () => {

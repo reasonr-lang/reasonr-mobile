@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tycheg/reasonr-web/driver/places"
+	"github.com/reasonr-lang/reasonr-web/driver/places"
 )
 
 // device is a phone's app driven by Appium and its test bridge: one page at

@@ -7,7 +7,7 @@
 // the app, and the checklist sees it done.
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
-import type { Session } from "@tycheg/reasonr-core";
+import type { Session } from "@reasonr/core";
 import { App, type AppProps } from "./App";
 import { tokens } from "./theme";
 

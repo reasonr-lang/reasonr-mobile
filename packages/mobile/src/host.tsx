@@ -5,7 +5,7 @@
 // React Native.
 import type { ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { setHost, useLabel, type Attrs, type Host, type Item, type Node, type RR, type Value } from "@tycheg/reasonr-core";
+import { setHost, useLabel, type Attrs, type Host, type Item, type Node, type RR, type Value } from "@reasonr/core";
 import { recordValue } from "./bridge";
 import { tokens } from "./theme";
 
