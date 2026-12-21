@@ -9,10 +9,12 @@ import { Attrs } from '@reasonr/core';
 import { ComponentType } from 'react';
 import { Host } from '@reasonr/core';
 import { JSX } from 'react';
+import { Manifest } from '@reasonr/core';
 import { ReactNode } from 'react';
 import { Registry } from '@reasonr/core';
 import { Session } from '@reasonr/core';
 import type { Theme } from '@reasonr/core';
+import { Tour } from '@reasonr/core';
 import { Value } from '@reasonr/core';
 
 // @public (undocumented)
@@ -102,6 +104,9 @@ export interface ShellProps {
 }
 
 // @public
+export function startable(tours: Tour[], features: string[], p: TourProgress): Tour[];
+
+// @public
 export function startBridge(url: string, show: (p: TestPage | null) => void): () => void;
 
 // @public
@@ -144,6 +149,25 @@ export const tokens: {
     background: string;
     danger: string;
 };
+
+// @public
+export interface TourProgress {
+    // (undocumented)
+    done: string[];
+    // (undocumented)
+    skipped: string[];
+}
+
+// @public
+export function Tours(input: ToursProps): JSX.Element;
+
+// @public
+export interface ToursProps {
+    manifest: Manifest;
+    navigate(screen: string): void;
+    screen: string;
+    user: string;
+}
 
 // @public
 export const valueAttr = "rrValue";

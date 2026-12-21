@@ -1,0 +1,49 @@
+// The tours on the phone (compiler plan 0059, R5): a first visit's tour
+// starts once and opens its step's screen, a step that acts waits for the
+// place's command, the help button starts a tour again.
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { Api, startable, Tours, type Manifest } from "@reasonr/mobile";
+
+const manifest = {
+  version: 1, app: "Driver", lang: "en", title: "Driver", platforms: ["mobile"], screens: { "Dispatch.Duty": "h1" },
+  tours: [
+    { name: "FirstShift", title: "Your first shift", app: "Driver", first: true, steps: [
+      { screen: "Dispatch.Duty", text: "Your shift" },
+      { screen: "Dispatch.Duty", node: 3, place: "Driver.Duty:Unit.GoAvailable", text: "Go on duty", do: true, then: "You are on duty" },
+    ] },
+    { name: "ByHand", app: "Driver", steps: [{ screen: "Dispatch.Duty", text: "Only from the menu" }] },
+  ],
+} as unknown as Manifest;
+
+describe("the tours on the phone", () => {
+  it("starts the tours of a first visit, not those done", () => {
+    expect(startable(manifest.tours!, [], { done: [], skipped: [] }).map((t) => t.name)).toEqual(["FirstShift"]);
+    expect(startable(manifest.tours!, [], { done: ["FirstShift"], skipped: [] })).toEqual([]);
+  });
+
+  it("plays a tour: its screen opened, a step that waits for the command, done once", async () => {
+    const navigate = jest.fn();
+    const { rerender, unmount } = await render(<Tours manifest={manifest} user="d1" screen="" navigate={navigate} />);
+    expect(navigate).toHaveBeenCalledWith("Dispatch.Duty");
+    await rerender(<Tours manifest={manifest} user="d1" screen="Dispatch.Duty" navigate={navigate} />);
+    expect(screen.getByText("Your shift")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("tour:next"));
+    expect(screen.getByText("Go on duty")).toBeTruthy();
+    // The command at the step's place, accepted: the step says its then.
+    const fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, headers: { get: () => null }, text: async () => '{"status":"accepted"}' });
+    (globalThis as { fetch?: unknown }).fetch = fetch;
+    await act(async () => {
+      await new Api("http://engine", { authorization: "Test role=driver", label: "d1" }).command("Driver", "Dispatch.Duty", 3, null, {});
+    });
+    expect(screen.getByText("You are on duty")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("tour:next"));
+    expect(screen.queryByTestId("tour:step")).toBeNull();
+    await unmount();
+    // Done: it does not start again; the help button plays it.
+    await render(<Tours manifest={manifest} user="d1" screen="Dispatch.Duty" navigate={navigate} />);
+    expect(screen.queryByTestId("tour:step")).toBeNull();
+    await fireEvent.press(screen.getByTestId("help"));
+    await fireEvent.press(screen.getByTestId("help:tour:ByHand"));
+    expect(screen.getByText("Only from the menu")).toBeTruthy();
+  });
+});

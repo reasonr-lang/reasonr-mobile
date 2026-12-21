@@ -11,4 +11,5 @@ export { App, Root, testSession, type AppProps, type Place, type ShellProps } fr
 export { parsePath, startBridge, testLink, type TestPage } from "./bridge";
 export { AssistantChat } from "./assistant";
 export { LessonMode, lessonLink } from "./lesson";
+export { Tours, startable, type TourProgress, type ToursProps } from "./tours";
 export { applyTheme, tokens } from "./theme";

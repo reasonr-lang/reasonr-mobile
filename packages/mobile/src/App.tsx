@@ -9,6 +9,7 @@ import {
   type Lang, type Login, type Manifest, type Msg, type Registry, type Screen, type ScreenData, type ScreenEnv, type Session, type Value,
 } from "@reasonr/core";
 import { AssistantChat } from "./assistant";
+import { Tours } from "./tours";
 import { startBridge, testLink, type TestPage } from "./bridge";
 import { LessonMode, lessonLink } from "./lesson";
 import { labelProps } from "./host";
@@ -168,6 +169,7 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
       <BrandContext.Provider value={manifest.theme}>
       <Shell title={top ? "" : manifest.title} logo={manifest.theme?.logo && (manifest.theme.logo.startsWith("/") ? base + manifest.theme.logo : manifest.theme.logo)} user={session.label ?? ""} canBack={!!top} back={back} messages={messages} content={content}
         onLogout={() => { setSession(null); setManifest(null); setStack([]); }} />
+      <Tours manifest={manifest} user={session.me ?? session.label ?? ""} screen={top?.screen ?? ""} navigate={(s) => navigate(s, {})} />
       {login?.assistant && <AssistantChat api={api} />}
       </BrandContext.Provider>
     </LangContext.Provider>
