@@ -43,6 +43,22 @@ describe("the mobile catalog", () => {
     expect(screen.getByTestId("error:nameRequired")).toBeTruthy();
   });
 
+  it("Form with steps: one section a step, Back and Next, the last one submits", async () => {
+    const submit = jest.fn().mockResolvedValue(true);
+    const step = (key: string, label: string, input: string) => ({ key, label, node: <P.Section caption={label} rr={rr("T.S" + key)}>{[{ key: "i" + key, label: input, inputId: input, node: <Text>{input} input</Text> }]}</P.Section> });
+    await render(<P.Form steps caption="Add" rr={rr("T.W")} submit={submit}>{[step("1", "Who", "Name"), step("2", "How to reach", "Phone")]}</P.Form>);
+    expect(screen.getByText("Name input")).toBeTruthy();
+    expect(screen.queryByText("Phone input")).toBeNull();
+    expect(screen.queryByTestId("submit:T.W")).toBeNull();
+    await fireEvent.press(screen.getByTestId("next"));
+    expect(screen.getByText("Phone input")).toBeTruthy();
+    expect(screen.getByText("Phone")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("submit:T.W"));
+    expect(submit).toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId("back"));
+    expect(screen.getByText("Name input")).toBeTruthy();
+  });
+
   it("Edit and Confirm: a sheet opens with the form and closes when the command succeeds", async () => {
     for (const name of ["Edit", "Confirm"]) {
       const submit = jest.fn().mockResolvedValue(true);

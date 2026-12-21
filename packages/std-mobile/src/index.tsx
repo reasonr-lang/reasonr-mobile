@@ -55,14 +55,20 @@ function Menu({ children }: { children?: Item[] }) {
   return <View style={{ gap: 4 }}>{(children ?? []).map((it) => <View key={it.key}>{it.node}</View>)}</View>;
 }
 
+// boxed is a layout container's elements: a form's inputs among them by
+// their labels (a form's sections, a wizard's steps).
+function boxed(list?: Item[]) {
+  return ((list ?? []) as Item[]).map((it) => <View key={it.key}>{it.inputId ? <Caption>{it.label}</Caption> : null}{it.node}</View>);
+}
+
 function Stack(p: Any) {
-  return <View {...labelProps(p.rr?.root)} style={{ gap: 8 }}>{((p.children ?? []) as Item[]).map((it) => <View key={it.key}>{it.node}</View>)}</View>;
+  return <View {...labelProps(p.rr?.root)} style={{ gap: 8 }}>{boxed(p.children)}</View>;
 }
 
 function Row(p: Any) {
   return (
     <View {...labelProps(p.rr?.root)} style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-      {((p.children ?? []) as Item[]).map((it) => <View key={it.key}>{it.node}</View>)}
+      {boxed(p.children)}
     </View>
   );
 }
@@ -71,7 +77,7 @@ function Section(p: Any) {
   return (
     <View {...labelProps(p.rr?.root)} style={{ gap: 8, marginVertical: 6 }}>
       {p.caption ? <Text style={{ fontSize: 16, fontWeight: "600" }}>{p.caption}</Text> : null}
-      {((p.children ?? []) as Item[]).map((it) => <View key={it.key}>{it.node}</View>)}
+      {boxed(p.children)}
     </View>
   );
 }
@@ -197,15 +203,38 @@ function Fields({ children, rr }: Any) {
 // Commands
 
 function Fieldset({ children }: { children?: Item[] }) {
-  return <View style={{ gap: 10 }}>{(children ?? []).map((f) => <View key={f.key}><Caption>{f.label}</Caption>{f.node}</View>)}</View>;
+  return <View style={{ gap: 10 }}>{(children ?? []).map((f) => <View key={f.key}>{f.field || f.inputId ? <Caption>{f.label}</Caption> : null}{f.node}</View>)}</View>;
 }
 
 function Form(p: Any) {
+  if (p.steps) return <StepForm {...p} />;
   return (
     <View {...labelProps(p.rr.root)} style={{ gap: 10 }}>
       <Fieldset>{p.children}</Fieldset>
       <Errors errors={p.errors} names={p.errorNames} />
       <ButtonView rr={p.rr.submit} primary caption={p.caption || "Submit"} busy={p.busy} onPress={() => void p.submit()} />
+    </View>
+  );
+}
+
+/** A wizard (Form with steps): each element a step, Back and Next, the last one submits; the values stay the form's. */
+function StepForm(p: Any) {
+  const t = useT();
+  const list = (p.children ?? []) as Item[];
+  const [current, setCurrent] = useState(0);
+  const at = Math.min(current, Math.max(list.length - 1, 0));
+  const last = at >= list.length - 1;
+  return (
+    <View {...labelProps(p.rr.root)} style={{ gap: 10 }}>
+      <Caption>{`${at + 1} / ${list.length}${list[at]?.label ? " · " + list[at].label : ""}`}</Caption>
+      <Fieldset>{list.slice(at, at + 1)}</Fieldset>
+      <Errors errors={p.errors} names={p.errorNames} />
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        {at > 0 && <ButtonView rr={{ testID: "back" }} caption={t("back")} onPress={() => setCurrent(at - 1)} />}
+        {last
+          ? <ButtonView rr={p.rr.submit} primary caption={p.caption || "Submit"} busy={p.busy} onPress={() => void p.submit()} />
+          : <ButtonView rr={{ testID: "next" }} primary caption={t("next")} onPress={() => setCurrent(at + 1)} />}
+      </View>
     </View>
   );
 }
