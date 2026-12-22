@@ -201,12 +201,15 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
       <BrandContext.Provider value={manifest.theme}>
       <Shell title={top ? "" : manifest.title} logo={manifest.theme?.logo && (manifest.theme.logo.startsWith("/") ? base + manifest.theme.logo : manifest.theme.logo)} user={session.label ?? ""} canBack={!!top} back={back} messages={messages} content={content}
         onLogout={() => { setSession(null); setManifest(null); setStack([]); }} />
-      <Tours key={training?.tenant ?? "home"} manifest={manifest} user={session.me ?? session.label ?? ""} screen={top?.screen ?? ""} navigate={(s) => navigate(s, {})}
-        train={train} training={training?.tour} untrain={untrain} />
+      {/* The tours wait for the sign-in's answer: whether a tour that acts
+          has a training tenant to move to is in it, and a tour starting
+          before it would play on the person's own data. */}
+      {login && <Tours key={training?.tenant ?? "home"} manifest={manifest} user={session.me ?? session.label ?? ""} screen={top?.screen ?? ""} navigate={(s) => navigate(s, {})}
+        train={train} training={training?.tour} untrain={untrain} />}
       {training && (
-        <View {...labelProps({ testID: "training", accessibilityLabel: "training" })} accessibilityRole="text"
-          style={{ position: "absolute", top: 8, alignSelf: "center", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: tokens.accent }}>
-          <Text style={{ color: "#fff", fontWeight: "600" }}>{translate(lang, "training")}</Text>
+        <View style={{ position: "absolute", top: (StatusBar.currentHeight ?? 0) + 8, alignSelf: "center", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: tokens.accent }}>
+          {/* Below the system's status bar, which would hide it from the person and the driver. */}
+          <Text {...labelProps({ testID: "training", accessibilityLabel: "training" })} style={{ color: "#fff", fontWeight: "600" }}>{translate(lang, "training")}</Text>
         </View>
       )}
       {login?.assistant && <AssistantChat api={api} />}

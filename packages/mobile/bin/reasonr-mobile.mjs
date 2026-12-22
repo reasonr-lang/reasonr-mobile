@@ -82,6 +82,10 @@ function build(platform, out) {
   mkdirSync(resolve(out, ".."), { recursive: true });
   if (platform === "android") {
     localHTTP();
+    // The JavaScript bundled again each time: Gradle takes its bundle for
+    // up to date when only node_modules changed (a new @reasonr/mobile),
+    // and the app would keep the runtime of an earlier build.
+    rmSync(join("android", "app", "build", "generated"), { recursive: true, force: true });
     if (step("./gradlew", ["assembleRelease", "-q"], {}, "android") !== 0) process.exit(1);
     cpSync("android/app/build/outputs/apk/release/app-release.apk", out);
   } else {
