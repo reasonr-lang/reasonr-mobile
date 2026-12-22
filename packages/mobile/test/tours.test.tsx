@@ -48,6 +48,37 @@ describe("the tours on the phone", () => {
   });
 });
 
+describe("a tour that acts on the phone", () => {
+  it("moves to the training tenant first, goes on there, and comes back at its end", async () => {
+    const train = jest.fn().mockResolvedValue(undefined);
+    const { unmount } = await render(<Tours manifest={manifest} user="d4" screen="Dispatch.Duty" navigate={() => {}} train={train} />);
+    // The first visit's tour acts: it asks for the training tenant and does not play here.
+    expect(train).toHaveBeenCalledWith(expect.objectContaining({ name: "FirstShift" }));
+    expect(screen.queryByTestId("tour:step")).toBeNull();
+    await unmount();
+    // In the training tenant the app mounts the player again: the tour goes on, its end brings the person back.
+    const untrain = jest.fn();
+    await render(<Tours manifest={manifest} user="d4" screen="Dispatch.Duty" navigate={() => {}} training="FirstShift" untrain={untrain} />);
+    expect(screen.getByText("Your shift")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("tour:skip"));
+    expect(untrain).toHaveBeenCalled();
+  });
+
+  it("a tour without a step that acts plays where the person is; a failed move plays it there too", async () => {
+    const train = jest.fn().mockRejectedValue(new Error("no training"));
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    await render(<Tours manifest={manifest} user="d5" screen="Dispatch.Duty" navigate={() => {}} train={train} />);
+    await act(async () => {});
+    expect(screen.getByText("Your shift")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("tour:skip"));
+    await fireEvent.press(screen.getByTestId("help"));
+    await fireEvent.press(screen.getByTestId("help:tour:ByHand"));
+    expect(train).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Only from the menu")).toBeTruthy();
+    warn.mockRestore();
+  });
+});
+
 describe("the tours' progress in the model", () => {
   it("waits for TourProgress, starts nothing taken elsewhere, records each tour", async () => {
     let answer: (v: { done: string[]; skipped: string[] }) => void = () => {};

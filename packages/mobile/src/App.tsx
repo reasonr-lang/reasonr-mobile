@@ -5,8 +5,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { BackHandler, I18nManager, Image, Linking, Platform, Pressable, ScrollView, StatusBar, Text, TextInput, View } from "react-native";
 import {
-  Api, ApiError, BrandContext, LangContext, ScreenView, deviceLang, dir, pickLang, randomUUID, receipt, renderRoot, sendReceipts, setServedTexts, translate,
-  type Lang, type Login, type Manifest, type Msg, type Registry, type Screen, type ScreenData, type ScreenEnv, type Session, type Value,
+  Api, ApiError, BrandContext, LangContext, ScreenView, deviceLang, dir, pickLang, randomUUID, receipt, renderRoot, sendReceipts, setServedTexts, translate, withTenant,
+  type Lang, type Login, type Manifest, type Msg, type Registry, type Screen, type ScreenData, type ScreenEnv, type Session, type Tour, type Value,
 } from "@reasonr/core";
 import { AssistantChat } from "./assistant";
 import { Tours } from "./tours";
@@ -74,6 +74,38 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
   useEffect(() => {
     api.login().then(setLogin, (e) => setProblem(String(e)));
   }, [api]);
+  // A tour whose steps act plays in the person's training tenant (compiler
+  // plan 0059, R3), as on the web: their own sign-in in a tenant filled by
+  // the tour's demo, under a banner, the menu first; the tour's end brings
+  // them back. In test mode a new one each time, its test sign-in naming
+  // it; elsewhere the person's of the day, which every call names.
+  const [training, setTraining] = useState<{ tour: string; tenant: string; real: Session } | null>(null);
+  const moving = useRef(false);
+  const train = useMemo(() => {
+    if (!login?.training || !session || training) return undefined;
+    const test = session.authorization.startsWith("Test ");
+    if (login.test && !test) return undefined;
+    return async (t: Tour) => {
+      if (moving.current) return;
+      moving.current = true;
+      try {
+        const tenant = await api.training(app, t.name);
+        setTraining({ tour: t.name, tenant, real: session });
+        setStack([]);
+        setSession(test && login.test ? { ...session, authorization: withTenant(session.authorization, tenant) } : { ...session, tenant });
+      } finally {
+        moving.current = false;
+      }
+    };
+  }, [api, app, login, session, training]);
+  const untrain = useCallback(() => {
+    if (!training) return;
+    setStack([]);
+    setSession(training.real);
+    setTraining(null);
+    // A test mode's training tenant goes; the person's of the day stays till its reset.
+    if (login?.test) void fetch(base + "/_test/tenants/" + encodeURIComponent(training.tenant), { method: "DELETE" }).catch(() => {});
+  }, [base, training, login]);
   useEffect(() => {
     if (!session) return;
     api.manifest(app).then(setManifest, (e) => setProblem(e instanceof ApiError && e.status === 401 ? translate(lang, "signedOut") : String(e)));
@@ -169,7 +201,14 @@ export function App({ base, app, primitives, session: initial, start, shell }: A
       <BrandContext.Provider value={manifest.theme}>
       <Shell title={top ? "" : manifest.title} logo={manifest.theme?.logo && (manifest.theme.logo.startsWith("/") ? base + manifest.theme.logo : manifest.theme.logo)} user={session.label ?? ""} canBack={!!top} back={back} messages={messages} content={content}
         onLogout={() => { setSession(null); setManifest(null); setStack([]); }} />
-      <Tours manifest={manifest} user={session.me ?? session.label ?? ""} screen={top?.screen ?? ""} navigate={(s) => navigate(s, {})} />
+      <Tours key={training?.tenant ?? "home"} manifest={manifest} user={session.me ?? session.label ?? ""} screen={top?.screen ?? ""} navigate={(s) => navigate(s, {})}
+        train={train} training={training?.tour} untrain={untrain} />
+      {training && (
+        <View {...labelProps({ testID: "training", accessibilityLabel: "training" })} accessibilityRole="text"
+          style={{ position: "absolute", top: 8, alignSelf: "center", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: tokens.accent }}>
+          <Text style={{ color: "#fff", fontWeight: "600" }}>{translate(lang, "training")}</Text>
+        </View>
+      )}
       {login?.assistant && <AssistantChat api={api} />}
       </BrandContext.Provider>
     </LangContext.Provider>

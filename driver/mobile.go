@@ -102,7 +102,9 @@ func (e *Engine) Model(ctx context.Context, m *reasonr.Model, model, engineURL s
 	}
 	if e.common["tours"]() == "true" {
 		e.d.tours = true
-		tours := places.Tours{UI: ui, Schema: m.Schema(), API: api, Open: e.d.open, Platform: "mobile", Timeout: timeout, Out: os.Stderr,
+		// A tour that acts plays in a training tenant on the phone too
+		// (compiler plan 0059, R3): the player checks the app's banner.
+		tours := places.Tours{UI: ui, Schema: m.Schema(), API: api, Open: e.d.open, Platform: "mobile", Training: true, Timeout: timeout, Out: os.Stderr,
 			Artifacts: e.common["artifacts"]()}
 		n, played := tours.Play(ctx)
 		if n > 0 {

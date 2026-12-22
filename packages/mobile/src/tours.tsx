@@ -63,13 +63,29 @@ export interface ToursProps {
   screen: string;
   /** Opens a screen without parameters. */
   navigate(screen: string): void;
+  /** Moves the person to a training tenant for a tour whose steps act (compiler plan 0059, R3, as the web); none — it plays where they are. */
+  train?(tour: Tour): Promise<void>;
+  /** The tour playing in the training tenant now: it goes on there. */
+  training?: string;
+  /** Brings the person back from the training tenant. */
+  untrain?(): void;
 }
 
 /** Tours plays the app's tours and keeps the help button. */
-export function Tours({ manifest, user, screen, navigate }: ToursProps) {
+export function Tours({ manifest, user, screen, navigate, train, training, untrain }: ToursProps) {
   const tours = useMemo(() => manifest.tours ?? [], [manifest]);
   const [p, setP] = useState<TourProgress>(() => progressOf(manifest.app, user));
-  const [tour, setTour] = useState<Tour | null>(null);
+  const [tour, setTourState] = useState<Tour | null>(() => (manifest.tours ?? []).find((t) => t.name === training) ?? null);
+  // A tour that acts moves to its training tenant first, never the
+  // person's real data; the player comes back with the app's new manifest
+  // and goes on with it there.
+  const setTour = useCallback((t: Tour | null) => {
+    if (t && train && t.steps.some((s) => s.do)) {
+      train(t).catch((e) => (console.warn("the training tenant:", e), setTourState(t)));
+      return;
+    }
+    setTourState(t);
+  }, [train]);
   const [step, setStep] = useState(0);
   const [acted, setActed] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -77,18 +93,21 @@ export function Tours({ manifest, user, screen, navigate }: ToursProps) {
   useEffect(() => {
     const f = () => {
       setP({ done: [], skipped: [] });
-      setTour(null);
+      setTourState(null);
     };
     forgotten.add(f);
     return () => void forgotten.delete(f);
   }, []);
 
-  // The model's progress: a tour does not start by itself before it answered.
-  const [keeper, setKeeper] = useState<TourKeeper | null>(() => tourKeeper());
+  // The model's progress: a tour does not start by itself before it
+  // answered; not the training tenant's, whose tours are recorded at home
+  // when the person is back.
+  const [home, setKeeper] = useState<TourKeeper | null>(() => tourKeeper());
   useEffect(() => {
     setKeeper(tourKeeper());
     return onTourKeeper(() => setKeeper(tourKeeper()));
   }, []);
+  const keeper = training ? null : home;
   const [syncedWith, setSyncedWith] = useState<TourKeeper | null | undefined>(undefined);
   useEffect(() => {
     if (!keeper) {
@@ -129,8 +148,9 @@ export function Tours({ manifest, user, screen, navigate }: ToursProps) {
     progress.set(manifest.app + "." + user, np);
     setP(np);
     keeper?.save(tour.name, how === "skipped").catch(() => {});
-    setTour(null);
-  }, [tour, p, manifest.app, user, keeper]);
+    setTourState(null);
+    if (training) untrain?.();
+  }, [tour, p, manifest.app, user, keeper, training, untrain]);
 
   const cur = tour?.steps[step];
   useEffect(() => {
