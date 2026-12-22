@@ -102,7 +102,8 @@ func (e *Engine) Model(ctx context.Context, m *reasonr.Model, model, engineURL s
 	}
 	if e.common["tours"]() == "true" {
 		e.d.tours = true
-		tours := places.Tours{UI: ui, Schema: m.Schema(), API: api, Open: e.d.open, Platform: "mobile", Timeout: timeout, Out: os.Stderr}
+		tours := places.Tours{UI: ui, Schema: m.Schema(), API: api, Open: e.d.open, Platform: "mobile", Timeout: timeout, Out: os.Stderr,
+			Artifacts: e.common["artifacts"]()}
 		n, played := tours.Play(ctx)
 		if n > 0 {
 			return kind.TestRuns{}, fmt.Errorf("%d problems in the tours", n)
@@ -171,6 +172,9 @@ func (e *Engine) start(ctx context.Context, timeout time.Duration) (*device, err
 		caps["platformName"] = "Android"
 		caps["appium:automationName"] = "UiAutomator2"
 		caps["appium:autoGrantPermissions"] = true
+		// The build given is the one tested: one of the same version
+		// installed before is replaced, not kept.
+		caps["appium:enforceAppInstall"] = true
 		if e.device != "" {
 			caps["appium:avd"] = e.device
 		}

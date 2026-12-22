@@ -15,6 +15,8 @@
 // Each open is a generation: an answer to a request of an earlier one is
 // not the new page's.
 import { commandDone, type Session, type Value } from "@reasonr/core";
+import { showHints } from "./hints";
+import { forgetTours } from "./tours";
 
 /** A page the driver opened: the app's props. */
 export interface TestPage {
@@ -115,6 +117,8 @@ export function startBridge(url: string, show: (p: TestPage | null) => void): ()
     switch (c.op) {
       case "reset":
         gen++;
+        forgetTours();
+        showHints(false);
         (globalThis as unknown as { __reasonr?: Hooks }).__reasonr = { inputs: {}, values: {}, driven: true };
         show(null);
         return gen;

@@ -26,6 +26,14 @@ export interface TourProgress {
 
 const progress = new Map<string, TourProgress>();
 
+const forgotten = new Set<() => void>();
+
+/** forgetTours forgets every person's progress: a UI test's new page is a new phone. */
+export function forgetTours(): void {
+  progress.clear();
+  forgotten.forEach((f) => f());
+}
+
 function progressOf(app: string, user: string): TourProgress {
   return progress.get(app + "." + user) ?? { done: [], skipped: [] };
 }
@@ -66,6 +74,14 @@ export function Tours({ manifest, user, screen, navigate }: ToursProps) {
   const [acted, setActed] = useState(false);
   const [menu, setMenu] = useState(false);
   const hints = useHints();
+  useEffect(() => {
+    const f = () => {
+      setP({ done: [], skipped: [] });
+      setTour(null);
+    };
+    forgotten.add(f);
+    return () => void forgotten.delete(f);
+  }, []);
 
   // The model's progress: a tour does not start by itself before it answered.
   const [keeper, setKeeper] = useState<TourKeeper | null>(() => tourKeeper());

@@ -95,6 +95,10 @@ func (p *page) Expect(match func(method, url string) bool, act func() error) (pl
 
 // elements are the elements of a location now.
 func (p *page) elements(l places.Loc) []string {
+	// A system dialog hides the app from Appium: it goes first.
+	if l.Within == nil {
+		p.d.a.dismissSystem()
+	}
 	in := ""
 	if l.Within != nil {
 		els := p.elements(*l.Within)
