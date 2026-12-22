@@ -219,6 +219,17 @@ func (a *appium) attr(el, name string) (string, error) {
 	return *s, nil
 }
 
+// text is the text the element shows.
+func (a *appium) text(el string) (string, error) {
+	v, err := a.do("GET", a.path("/element/"+el+"/text"), nil)
+	if err != nil {
+		return "", err
+	}
+	var s string
+	_ = json.Unmarshal(v, &s)
+	return s, nil
+}
+
 type rect struct{ X, Y, Width, Height float64 }
 
 func (a *appium) rect(path string) (rect, error) {

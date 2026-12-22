@@ -19,7 +19,9 @@ type device struct {
 	b       *bridge
 	base    string // the engine's address from the phone
 	timeout time.Duration
-	mu      sync.Mutex
+	// tours: the app's tours start by themselves (--tours).
+	tours bool
+	mu    sync.Mutex
 }
 
 // open is a page of the device, signed in as s: the app as it starts, a new
@@ -42,9 +44,37 @@ type page struct {
 	closed bool
 }
 
-var _ places.Page = (*page)(nil)
+var _ places.TourPage = (*page)(nil)
+
+// Text is the text the location's element shows (a tour's step).
+func (p *page) Text(l places.Loc) (string, error) {
+	el, err := p.element(l)
+	if err != nil {
+		return "", err
+	}
+	return p.d.a.text(el)
+}
+
+// Enabled reports whether the location's button may be pressed.
+func (p *page) Enabled(l places.Loc) bool {
+	el, err := p.element(l)
+	if err != nil {
+		return false
+	}
+	v, err := p.d.a.attr(el, "enabled")
+	return err == nil && v != "false"
+}
+
+// Signal tells the app a place's command ran (a tour's step whose inputs
+// a person fills).
+func (p *page) Signal(app, screen string, node int) error {
+	return p.d.b.call("command", map[string]any{"app": app, "screen": screen, "node": node}, p.d.timeout, nil)
+}
 
 func (p *page) Goto(path string) error {
+	if err := p.d.b.call("tours", map[string]any{"on": p.d.tours}, p.d.timeout, nil); err != nil {
+		return err
+	}
 	return p.d.b.call("open", map[string]any{"base": p.d.base, "path": path, "session": p.s}, p.d.timeout, nil)
 }
 

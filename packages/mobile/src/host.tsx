@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { setHost, useLabel, type Attrs, type Host, type Item, type Node, type RR, type Value } from "@reasonr/core";
 import { recordValue } from "./bridge";
+import { Hint } from "./hints";
 import { tokens } from "./theme";
 
 /** The value attribute of a label: what a check of the driver reads. */
@@ -97,6 +98,7 @@ export const mobileHost: Host = {
   Box,
   Link,
   Auto,
+  Hint,
   save: (file, name) => {
     if (!saveFile) return Promise.reject(new Error("this app saves no files"));
     return saveFile(file, name);

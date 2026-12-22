@@ -12,4 +12,5 @@ export { parsePath, startBridge, testLink, type TestPage } from "./bridge";
 export { AssistantChat } from "./assistant";
 export { LessonMode, lessonLink } from "./lesson";
 export { Tours, startable, type TourProgress, type ToursProps } from "./tours";
+export { Hint, showHints, useHints } from "./hints";
 export { applyTheme, tokens } from "./theme";

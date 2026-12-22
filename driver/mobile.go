@@ -12,6 +12,7 @@ package mobile
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -68,9 +69,14 @@ func (e *Engine) Flags(fl *flag.FlagSet) {
 		{"navigate", "url", "--driver web, mobile: reach a screen by address (url) or from the menu (path)"},
 		{"artifacts", "", "--driver web, mobile: the directory of failure screenshots"},
 		{"timeout", "10s", "--driver web, mobile: waiting for an element"},
+		{"tours", "false", "--driver web, mobile: play every tour of the model's apps instead of the tests: each step's text shows, Next leads on, a step that acts runs its command (compiler plan 0059)"},
 	} {
 		if fl.Lookup(f.name) == nil {
-			fl.String(f.name, f.def, f.usage)
+			if f.def == "false" {
+				fl.Bool(f.name, false, f.usage)
+			} else {
+				fl.String(f.name, f.def, f.usage)
+			}
 		}
 		name := f.name
 		e.common[name] = func() string { return fl.Lookup(name).Value.String() }
@@ -93,6 +99,21 @@ func (e *Engine) Model(ctx context.Context, m *reasonr.Model, model, engineURL s
 	}
 	if err := e.d.reach(engineURL); err != nil {
 		return kind.TestRuns{}, err
+	}
+	if e.common["tours"]() == "true" {
+		e.d.tours = true
+		tours := places.Tours{UI: ui, Schema: m.Schema(), API: api, Open: e.d.open, Platform: "mobile", Timeout: timeout, Out: os.Stderr}
+		n, played := tours.Play(ctx)
+		if n > 0 {
+			return kind.TestRuns{}, fmt.Errorf("%d problems in the tours", n)
+		}
+		fmt.Fprintf(os.Stderr, "%d tours played on the phone\n", played)
+		return kind.TestRuns{
+			New: func(context.Context, int) (reasonr.Driver, func(), error) {
+				return nil, nil, errors.New("--tours: no tests")
+			},
+			Pick: func(context.Context, []kind.TestEntry) (int, error) { return -1, nil },
+		}, nil
 	}
 	r := &places.Runner{
 		URL: engineURL, API: api, Model: model, Schema: m.Schema(), UI: ui, Platform: "mobile",

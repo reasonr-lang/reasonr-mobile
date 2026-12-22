@@ -64,6 +64,21 @@ describe("the tours' progress in the model", () => {
 });
 
 describe("hints on the phone", () => {
+  it("the help mode marks a node with a hint; a tap shows it", async () => {
+    const { Hint, showHints } = jest.requireActual("@reasonr/mobile") as typeof import("@reasonr/mobile");
+    const { Text } = jest.requireActual("react-native") as typeof import("react-native");
+    await render(<><Tours manifest={{ ...manifest, tours: [] } as Manifest} user="d3" screen="Dispatch.Duty" navigate={() => {}} />
+      <Hint hint="Go on duty to get offers"><Text>Duty</Text></Hint></>);
+    expect(screen.queryByTestId("hint")).toBeNull();
+    // No tours, but a hint: the help button is there with the help mode.
+    await fireEvent.press(screen.getByTestId("help"));
+    await fireEvent.press(screen.getByTestId("help:hints"));
+    await fireEvent.press(screen.getByTestId("hint"));
+    expect(screen.getByTestId("hint:text").props.children).toBe("Go on duty to get offers");
+    await act(async () => showHints(false));
+    expect(screen.queryByTestId("hint")).toBeNull();
+  });
+
   it("a node's hint is its accessibility hint", () => {
     const { labelProps } = jest.requireActual("@reasonr/mobile") as typeof import("@reasonr/mobile");
     expect(labelProps({ testID: "place:Driver.Duty:Unit.GoAvailable", "data-rr-hint": "Go on duty to get offers" })).toMatchObject({ accessibilityHint: "Go on duty to get offers" });

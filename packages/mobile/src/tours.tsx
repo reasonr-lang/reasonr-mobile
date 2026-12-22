@@ -13,6 +13,7 @@ import {
   type Manifest, type Tour, type TourKeeper,
 } from "@reasonr/core";
 import { labelProps } from "./host";
+import { showHints, useHints } from "./hints";
 import { tokens } from "./theme";
 
 const label = (rr: string) => labelProps({ testID: rr, accessibilityLabel: rr });
@@ -64,6 +65,7 @@ export function Tours({ manifest, user, screen, navigate }: ToursProps) {
   const [step, setStep] = useState(0);
   const [acted, setActed] = useState(false);
   const [menu, setMenu] = useState(false);
+  const hints = useHints();
 
   // The model's progress: a tour does not start by itself before it answered.
   const [keeper, setKeeper] = useState<TourKeeper | null>(() => tourKeeper());
@@ -163,7 +165,7 @@ export function Tours({ manifest, user, screen, navigate }: ToursProps) {
           </View>
         </View>
       )}
-      {tours.length > 0 && (
+      {(tours.length > 0 || hints.any) && (
         <Pressable {...label("help")} accessibilityRole="button" onPress={() => setMenu(true)}
           style={{ position: "absolute", left: 16, bottom: 96, width: 40, height: 40, borderRadius: 20, backgroundColor: tokens.accent,
             alignItems: "center", justifyContent: "center" }}>
@@ -179,6 +181,12 @@ export function Tours({ manifest, user, screen, navigate }: ToursProps) {
                 <Text style={{ color: tokens.text, fontSize: 16 }}>{t.title ?? t.name}{p.done.includes(t.name) ? " ✓" : ""}</Text>
               </Pressable>
             ))}
+            {hints.any && (
+              <Pressable {...label("help:hints")} accessibilityRole="switch" accessibilityState={{ checked: hints.shown }}
+                onPress={() => { showHints(!hints.shown); setMenu(false); }}>
+                <Text style={{ color: tokens.text, fontSize: 16 }}>{hints.shown ? "Hide hints" : "Show hints"}</Text>
+              </Pressable>
+            )}
           </View>
         </Pressable>
       </Modal>
