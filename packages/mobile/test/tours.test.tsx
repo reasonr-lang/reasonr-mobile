@@ -2,7 +2,7 @@
 // starts once and opens its step's screen, a step that acts waits for the
 // place's command, the help button starts a tour again.
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { Api, startable, Tours, type Manifest } from "@reasonr/mobile";
+import { Api, keepTours, startable, Tours, type Manifest } from "@reasonr/mobile";
 
 const manifest = {
   version: 1, app: "Driver", lang: "en", title: "Driver", platforms: ["mobile"], screens: { "Dispatch.Duty": "h1" },
@@ -45,6 +45,21 @@ describe("the tours on the phone", () => {
     await fireEvent.press(screen.getByTestId("help"));
     await fireEvent.press(screen.getByTestId("help:tour:ByHand"));
     expect(screen.getByText("Only from the menu")).toBeTruthy();
+  });
+});
+
+describe("the tours' progress in the model", () => {
+  it("waits for TourProgress, starts nothing taken elsewhere, records each tour", async () => {
+    let answer: (v: { done: string[]; skipped: string[] }) => void = () => {};
+    const save = jest.fn().mockResolvedValue(true);
+    const stop = keepTours({ load: () => new Promise((r) => (answer = r)), save });
+    await render(<Tours manifest={manifest} user="d2" screen="Dispatch.Duty" navigate={() => {}} />);
+    expect(screen.queryByTestId("tour:step")).toBeNull();
+    await act(async () => answer({ done: [], skipped: [] }));
+    expect(screen.getByText("Your shift")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("tour:skip"));
+    expect(save).toHaveBeenCalledWith("FirstShift", true);
+    stop();
   });
 });
 

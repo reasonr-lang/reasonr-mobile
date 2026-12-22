@@ -3,10 +3,15 @@
 // its screen when it needs no parameters and shows its text in a panel
 // over the app with Next and Skip, a step that acts waits for its place's
 // command; the help button lists the tours. The labels are the UI tests'
-// (tour:step, tour:text, tour:next, tour:skip, help, help:tour:<name>).
+// (tour:step, tour:text, tour:next, tour:skip, help, help:tour:<name>). The
+// progress is the app's while it runs, and the model's when the app has
+// TourProgress beside the menu (plan 0059, R4).
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
-import { onCommandDone, receipt, toursStartThemselves, type Manifest, type Tour } from "@reasonr/core";
+import {
+  mergeMarks, onCommandDone, onTourKeeper, receipt, tourKeeper, toursStartThemselves,
+  type Manifest, type Tour, type TourKeeper,
+} from "@reasonr/core";
 import { labelProps } from "./host";
 import { tokens } from "./theme";
 
@@ -60,15 +65,44 @@ export function Tours({ manifest, user, screen, navigate }: ToursProps) {
   const [acted, setActed] = useState(false);
   const [menu, setMenu] = useState(false);
 
+  // The model's progress: a tour does not start by itself before it answered.
+  const [keeper, setKeeper] = useState<TourKeeper | null>(() => tourKeeper());
   useEffect(() => {
-    if (tour || !toursStartThemselves()) return;
+    setKeeper(tourKeeper());
+    return onTourKeeper(() => setKeeper(tourKeeper()));
+  }, []);
+  const [syncedWith, setSyncedWith] = useState<TourKeeper | null | undefined>(undefined);
+  useEffect(() => {
+    if (!keeper) {
+      setSyncedWith(null);
+      return;
+    }
+    let gone = false;
+    keeper.load()
+      .then((remote) => {
+        if (gone) return;
+        const { marks, missing } = mergeMarks(progressOf(manifest.app, user), { done: remote.done ?? [], skipped: remote.skipped ?? [] });
+        progress.set(manifest.app + "." + user, marks);
+        setP(marks);
+        for (const m of missing) keeper.save(m.tour, m.skipped).catch(() => {});
+      })
+      .catch((e) => console.warn("the tours' progress:", e))
+      .finally(() => !gone && setSyncedWith(keeper));
+    return () => {
+      gone = true;
+    };
+  }, [keeper, manifest.app, user]);
+  const synced = syncedWith === keeper;
+
+  useEffect(() => {
+    if (tour || !synced || !toursStartThemselves()) return;
     const next = startable(tours, manifest.features ?? [], p)[0];
     if (next) {
       setTour(next);
       setStep(0);
       setActed(false);
     }
-  }, [tours, manifest.features, p, tour]);
+  }, [tours, manifest.features, p, tour, synced]);
 
   const finish = useCallback((how: "done" | "skipped") => {
     if (!tour) return;
@@ -76,8 +110,9 @@ export function Tours({ manifest, user, screen, navigate }: ToursProps) {
     receipt("tour", `${tour.name}#${how}`);
     progress.set(manifest.app + "." + user, np);
     setP(np);
+    keeper?.save(tour.name, how === "skipped").catch(() => {});
     setTour(null);
-  }, [tour, p, manifest.app, user]);
+  }, [tour, p, manifest.app, user, keeper]);
 
   const cur = tour?.steps[step];
   useEffect(() => {
