@@ -3,9 +3,9 @@
 # -replace github.com/reasonr-lang/reasonr-mobile/driver=./driver).
 module: example.com/reasonr-mobile-ci/reasonrd
 binary: reasonrd
-engine: github.com/reasonr-lang/reasonr-engine v0.7.11
-port: github.com/reasonr-lang/reasonr-engine/port v0.7.11
+engine: github.com/reasonr-lang/reasonr-engine v0.8.0
+port: github.com/reasonr-lang/reasonr-engine/port v0.8.0
 plugins:
-  - github.com/reasonr-lang/reasonr-stateless/src v0.7.11
-  - github.com/reasonr-lang/reasonr-web/driver/src v0.7.11
-  - github.com/reasonr-lang/reasonr-mobile/driver v0.7.11
+  - github.com/reasonr-lang/reasonr-stateless/src v0.8.0
+  - github.com/reasonr-lang/reasonr-web/driver/src v0.8.0
+  - github.com/reasonr-lang/reasonr-mobile/driver v0.8.0
