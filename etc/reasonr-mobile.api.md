@@ -42,6 +42,12 @@ export function AssistantChat(input: {
 export function Auto(props: Record<string, any>): JSX.Element;
 
 // @public
+export function Hint(input: {
+    hint: string;
+    children?: ReactNode;
+}): JSX.Element;
+
+// @public
 export function labelProps(a?: Attrs): Record<string, unknown>;
 
 // @public
@@ -102,6 +108,9 @@ export interface ShellProps {
     // (undocumented)
     user: string;
 }
+
+// @public
+export function showHints(on: boolean): void;
 
 // @public
 export function startable(tours: Tour[], features: string[], p: TourProgress): Tour[];
@@ -166,8 +175,17 @@ export interface ToursProps {
     manifest: Manifest;
     navigate(screen: string): void;
     screen: string;
+    train?(tour: Tour): Promise<void>;
+    training?: string;
+    untrain?(): void;
     user: string;
 }
+
+// @public
+export function useHints(): {
+    shown: boolean;
+    any: boolean;
+};
 
 // @public
 export const valueAttr = "rrValue";
