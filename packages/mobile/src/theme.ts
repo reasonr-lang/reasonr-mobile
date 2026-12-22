@@ -1,6 +1,6 @@
 // The runtime's own look: the tokens a platform's catalog replaces with its
 // theme's.
-import type { Theme } from "@tycheg/reasonr-core";
+import type { Theme } from "@reasonr/core";
 
 export const tokens = {
   accent: "#1677ff",

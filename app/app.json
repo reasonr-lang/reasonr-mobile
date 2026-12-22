@@ -3,15 +3,15 @@
     "name": "ReasonR",
     "slug": "reasonr-mobile",
     "scheme": "reasonr",
-    "version": "0.7.5",
+    "version": "0.7.11",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "android": {
-      "package": "com.tycheg.reasonr",
+      "package": "dev.reasonr.app",
       "usesCleartextTraffic": true
     },
     "ios": {
-      "bundleIdentifier": "com.tycheg.reasonr"
+      "bundleIdentifier": "dev.reasonr.app"
     }
   }
 }

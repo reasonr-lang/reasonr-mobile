@@ -3,7 +3,7 @@
 // dates with presets and a download. The same properties as the web's.
 import { useEffect, useRef, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { labelProps, tokens, useT, type Item, type Page } from "@tycheg/reasonr-mobile";
+import { labelProps, tokens, useT, type Item, type Page } from "@reasonr/mobile";
 
 type Any = Record<string, any>;
 type Get = ((row: Any) => unknown) & { field?: string };

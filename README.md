@@ -1,11 +1,13 @@
 # reasonr-mobile
 
-The ReasonR mobile runtime on React Native with Expo ([plan 0044](https://github.com/tycheg/reasonr-compiler/blob/main/docs/plans/0044-mobile.md)): an app's screens served by the engine, rendered on the phone by the same core as the web's (`@tycheg/reasonr-core`).
+[![CI](https://github.com/reasonr-lang/reasonr-mobile/actions/workflows/ci.yml/badge.svg)](https://github.com/reasonr-lang/reasonr-mobile/actions/workflows/ci.yml) [![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Freasonr-lang%2Freasonr-site%2Fstatus%2Freasonr-mobile%2Fcoverage.json)](https://reasonr.dev/status/) [![tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Freasonr-lang%2Freasonr-site%2Fstatus%2Freasonr-mobile%2Ftests.json)](https://reasonr.dev/status/) [![release](https://img.shields.io/github/v/tag/reasonr-lang/reasonr-mobile?filter=v*&label=release)](https://github.com/reasonr-lang/reasonr-mobile/tags) [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
+The ReasonR mobile runtime on React Native with Expo ([plan 0044](https://github.com/reasonr-lang/reasonr-compiler/blob/main/docs/plans/0044-mobile.md)): an app's screens served by the engine, rendered on the phone by the same core as the web's (`@reasonr/core`).
 
 | Package | What it is |
 |---|---|
-| `@tycheg/reasonr-mobile` | The runtime: the app shell (the test sign-in, the manifest, a stack of screens over the app's menu, the messages), the phone's host (a label is the element's `testID` and accessibility label, which Appium finds on Android and iOS), the automatic UI; the build tool `reasonr-mobile` |
-| `@tycheg/reasonr-std-mobile` | The standard catalog on React Native: the same properties as the web's catalog; `primitives.json` lists what it implements |
+| `@reasonr/mobile` | The runtime: the app shell (the test sign-in, the manifest, a stack of screens over the app's menu, the messages), the phone's host (a label is the element's `testID` and accessibility label, which Appium finds on Android and iOS), the automatic UI; the build tool `reasonr-mobile` |
+| `@reasonr/std-mobile` | The standard catalog on React Native: the same properties as the web's catalog; `primitives.json` lists what it implements |
 | `app/` | The runtime's own app: any model's app against an engine |
 | `driver/` | The mobile test driver (Go, linked by `reasonrd`): `reasonrd test --driver mobile` runs a model's tests through its apps for phones on an emulator or a simulator, by Appium and the app's test bridge |
 

@@ -1,8 +1,8 @@
 // The mobile runtime: the test sign-in, the app's menu, a screen with its
 // data, its labels as the phone's testIDs, a command and its result.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { App, applyTheme, tokens } from "@tycheg/reasonr-mobile";
-import { primitives } from "@tycheg/reasonr-std-mobile";
+import { App, applyTheme, tokens } from "@reasonr/mobile";
+import { primitives } from "@reasonr/std-mobile";
 import manifest from "./fixtures/admin.manifest.json";
 import ordersView from "./fixtures/admin.orders.json";
 
@@ -89,4 +89,36 @@ describe("the mobile runtime", () => {
     await render(<App base="http://engine.test" app="Admin" primitives={primitives} />);
     await waitFor(() => expect(screen.getByTestId("problem")).toBeTruthy(), { timeout: 10000 });
   }, 15000);
+});
+
+// A tour that acts plays in a training tenant (compiler plan 0059, R3), as
+// on the web: the app asks for one, signs in there under a banner, and the
+// tour's end brings the person back and drops the test mode's tenant.
+describe("training on the phone", () => {
+  it("moves to the training tenant for a tour that acts and back at its end", async () => {
+    const withTour = { ...manifest, tours: [{ name: "Orders", app: "Admin", first: true,
+      steps: [{ screen: "Ordering.AdminOrders", text: "The orders", do: true }] }] };
+    const inner = globalThis.fetch as jest.Mock;
+    globalThis.fetch = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const p = new URL(String(input)).pathname;
+      if (p === "/app/_login") return respond({ test: true, training: true });
+      if (p === "/app/Admin") {
+        inner(input, init);
+        return respond(withTour);
+      }
+      if (p === "/app/Admin/_training") return respond({ tenant: "test-77" });
+      return inner(input, init);
+    }) as unknown as typeof fetch;
+    await render(<App base="http://engine.test" app="Admin" primitives={primitives} />);
+    await waitFor(() => expect(screen.getByTestId("login")).toBeTruthy());
+    await fireEvent.changeText(screen.getByTestId("login:actor"), "Staff");
+    await fireEvent.changeText(screen.getByTestId("login:id"), "s1");
+    await fireEvent.press(screen.getByTestId("login:submit"));
+    await waitFor(() => expect(screen.getByTestId("training")).toBeTruthy());
+    await waitFor(() => expect(calls.some((c) => c.url === "/app/Admin" && c.auth === "Test tenant=test-77, actor=Staff:s1")).toBe(true));
+    await waitFor(() => expect(screen.getByTestId("tour:skip")).toBeTruthy());
+    await fireEvent.press(screen.getByTestId("tour:skip"));
+    await waitFor(() => expect(screen.queryByTestId("training")).toBeNull());
+    expect(calls.some((c) => c.method === "DELETE" && c.url === "/_test/tenants/test-77")).toBe(true);
+  });
 });

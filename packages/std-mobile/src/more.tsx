@@ -4,7 +4,7 @@
 // the camera, the menu's groups. The same properties as the web's.
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput as RNTextInput, View } from "react-native";
-import { deviceToken, labelProps, tokens, useLabel, useLang, useScreen, useT, type Item } from "@tycheg/reasonr-mobile";
+import { deviceToken, keepTours, labelProps, tokens, useLabel, useLang, useScreen, useT, type Item, type TourMarks } from "@reasonr/mobile";
 
 type Any = Record<string, any>;
 
@@ -329,9 +329,28 @@ function DevicePushToken({ value, onChange, error, rr }: Any) {
   );
 }
 
+/**
+ * TourProgress (compiler plan 0059, R4): beside the menu, the tours'
+ * keeper — their progress read by its query, each tour recorded by its
+ * command; it shows nothing.
+ */
+function TourProgress({ progress, done, skipped, finish }: Any) {
+  const props = useRef({ progress, done, skipped, finish });
+  props.current = { progress, done, skipped, finish };
+  useEffect(() => keepTours({
+    load: async (): Promise<TourMarks> => {
+      const p = props.current;
+      const v = await p.progress();
+      return { done: [...((p.done(v) as string[] | undefined) ?? [])], skipped: [...((p.skipped(v) as string[] | undefined) ?? [])] };
+    },
+    save: (tour: string, isSkipped: boolean) => props.current.finish(tour, isSkipped) as Promise<boolean>,
+  }), []);
+  return null;
+}
+
 /** The primitives of this file by their names in std/ui.rr. */
 export const more = {
   Countdown, Stepper, With, MenuGroup,
   DateInput, TimeInput, DateTimeInput, DurationInput, WhenInput,
-  MultiSelect, EntityPicker, SuggestInput, FileInput, DevicePushToken,
+  MultiSelect, EntityPicker, SuggestInput, FileInput, DevicePushToken, TourProgress,
 };

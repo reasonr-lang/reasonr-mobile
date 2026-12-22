@@ -2,8 +2,8 @@
 // the app signs in as its caller on its screen; an exam's step says only
 // that it is the trainee's turn.
 import { render, screen, waitFor } from "@testing-library/react-native";
-import { LessonMode, lessonLink } from "@tycheg/reasonr-mobile";
-import { primitives } from "@tycheg/reasonr-std-mobile";
+import { LessonMode, lessonLink } from "@reasonr/mobile";
+import { primitives } from "@reasonr/std-mobile";
 import manifest from "./fixtures/admin.manifest.json";
 import ordersView from "./fixtures/admin.orders.json";
 

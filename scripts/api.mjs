@@ -16,11 +16,11 @@ execFileSync('npx', ['tsc', '-p', 'tsconfig.json', '--declaration', '--emitDecla
 mkdirSync('.api', { recursive: true })
 writeFileSync('.api/core.tsconfig.json', JSON.stringify({
   compilerOptions: { target: 'ES2022', lib: ['ES2022', 'DOM'], module: 'ESNext', moduleResolution: 'Bundler', jsx: 'react-jsx', strict: true, skipLibCheck: true,
-    types: [], declaration: true, emitDeclarationOnly: true, rootDir: '../node_modules/@tycheg/reasonr-core/src', outDir: 'node_modules/@tycheg/reasonr-core' },
-  include: ['../node_modules/@tycheg/reasonr-core/src'],
+    types: [], declaration: true, emitDeclarationOnly: true, rootDir: '../node_modules/@reasonr/core/src', outDir: 'node_modules/@reasonr/core' },
+  include: ['../node_modules/@reasonr/core/src'],
 }))
 execFileSync('npx', ['tsc', '-p', '.api/core.tsconfig.json'], { stdio: 'inherit' })
-writeFileSync('.api/node_modules/@tycheg/reasonr-core/package.json', JSON.stringify({ name: '@tycheg/reasonr-core', types: 'index.d.ts' }))
+writeFileSync('.api/node_modules/@reasonr/core/package.json', JSON.stringify({ name: '@reasonr/core', types: 'index.d.ts' }))
 let failed = false
 for (const p of packages) {
   try {

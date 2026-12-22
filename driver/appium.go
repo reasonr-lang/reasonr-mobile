@@ -188,6 +188,20 @@ func (a *appium) byLabel(in, label string) ([]string, error) {
 	return a.find(in, "-android uiautomator", "new UiSelector().resourceId("+string(q)+")")
 }
 
+// dismissSystem declines a dialog of the system over the app — Google's
+// "Location Accuracy", which a map's location request brings up on an
+// emulator — as a person taps No thanks; it reports whether there was one.
+func (a *appium) dismissSystem() bool {
+	if a.ios {
+		return false
+	}
+	els, err := a.find("", "-android uiautomator", `new UiSelector().packageName("com.google.android.gms").textMatches("(?i)no thanks|not now")`)
+	if err != nil || len(els) == 0 {
+		return false
+	}
+	return a.click(els[0]) == nil
+}
+
 // labelAttr is the attribute of an element's label.
 func (a *appium) labelAttr() string {
 	if a.ios {
@@ -217,6 +231,17 @@ func (a *appium) attr(el, name string) (string, error) {
 		return "", nil
 	}
 	return *s, nil
+}
+
+// text is the text the element shows.
+func (a *appium) text(el string) (string, error) {
+	v, err := a.do("GET", a.path("/element/"+el+"/text"), nil)
+	if err != nil {
+		return "", err
+	}
+	var s string
+	_ = json.Unmarshal(v, &s)
+	return s, nil
 }
 
 type rect struct{ X, Y, Width, Height float64 }

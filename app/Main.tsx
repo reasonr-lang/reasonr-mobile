@@ -7,8 +7,8 @@
 //
 // The mobile driver drives it through a deep link (reasonr://test?bridge=…).
 import { StatusBar } from "expo-status-bar";
-import { Root } from "@tycheg/reasonr-mobile";
-import { primitives } from "@tycheg/reasonr-std-mobile";
+import { Root } from "@reasonr/mobile";
+import { primitives } from "@reasonr/std-mobile";
 
 const base = process.env.EXPO_PUBLIC_ENGINE ?? "http://10.0.2.2:8080";
 const app = process.env.EXPO_PUBLIC_APP ?? "";

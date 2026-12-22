@@ -1,7 +1,7 @@
 // The props a primitive gets from the runtime: rr labels from the phone's
 // host, a screen around it for the ones that read the screen's types.
 import type { ReactNode } from "react";
-import { mobileHost, ScreenContext, type RR, type ScreenEnv } from "@tycheg/reasonr-mobile";
+import { mobileHost, ScreenContext, type RR, type ScreenEnv } from "@reasonr/mobile";
 
 export function rr(place: string): RR {
   const l = (s: string, v?: unknown) => mobileHost.label(s, v as never);

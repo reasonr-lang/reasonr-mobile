@@ -3,8 +3,8 @@
 // looks for them and calls back the runtime.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Text } from "react-native";
-import { primitives, left, setPickFile, setPushToken } from "@tycheg/reasonr-std-mobile";
-import { ScreenContext, type ScreenEnv } from "@tycheg/reasonr-mobile";
+import { primitives, left, setPickFile, setPushToken } from "@reasonr/std-mobile";
+import { ScreenContext, tourKeeper, type ScreenEnv } from "@reasonr/mobile";
 import { env, rr, Screen } from "./helpers";
 
 const P = primitives as Record<string, (p: any) => any>;
@@ -107,5 +107,17 @@ describe("the catalog for phones, more", () => {
     expect(screen.getByText("license.jpg")).toBeTruthy();
     expect(upload.mock.calls[0][1]).toBe("license.jpg");
     setPickFile(null);
+  });
+  it("TourProgress: the tours' keeper while it stands, showing nothing", async () => {
+    const finish = jest.fn().mockResolvedValue(true);
+    const { toJSON, unmount } = await render(<P.TourProgress progress={async () => ({ took: ["FirstShift"], passed: [] })}
+      done={(v: any) => v.took} skipped={(v: any) => v.passed} finish={finish} rr={rr("T.Tours")} />);
+    expect(toJSON()).toBeNull();
+    const k = tourKeeper()!;
+    expect(await k.load()).toEqual({ done: ["FirstShift"], skipped: [] });
+    await k.save("WhatsNew", true);
+    expect(finish).toHaveBeenCalledWith("WhatsNew", true);
+    await unmount();
+    expect(tourKeeper()).toBeNull();
   });
 });

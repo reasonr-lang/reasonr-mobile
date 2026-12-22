@@ -4,7 +4,7 @@
 //
 //   reasonr-mobile manifest [--catalog dir] [-o reasonr-mobile.json]
 //       the primitives the build implements: the standard catalog's
-//       (@tycheg/reasonr-std-mobile), the platform's own (catalog/*.tsx),
+//       (@reasonr/std-mobile), the platform's own (catalog/*.tsx),
 //       the apps' own (catalogs/<App>/*.tsx); the engine's check reads it
 //       (ingress.ui.mobile)
 //   reasonr-mobile types --model dir [--out types]
@@ -82,6 +82,10 @@ function build(platform, out) {
   mkdirSync(resolve(out, ".."), { recursive: true });
   if (platform === "android") {
     localHTTP();
+    // The JavaScript bundled again each time: Gradle takes its bundle for
+    // up to date when only node_modules changed (a new @reasonr/mobile),
+    // and the app would keep the runtime of an earlier build.
+    rmSync(join("android", "app", "build", "generated"), { recursive: true, force: true });
     if (step("./gradlew", ["assembleRelease", "-q"], {}, "android") !== 0) process.exit(1);
     cpSync("android/app/build/outputs/apk/release/app-release.apk", out);
   } else {
@@ -104,7 +108,7 @@ function build(platform, out) {
 
 switch (cmd) {
   case "manifest": {
-    const std = JSON.parse(readFileSync(require.resolve("@tycheg/reasonr-std-mobile/primitives.json"), "utf8")).std;
+    const std = JSON.parse(readFileSync(require.resolve("@reasonr/std-mobile/primitives.json"), "utf8")).std;
     const out = { std, primitives: primitivesIn(resolve(flag("--catalog", "catalog"))), apps: {} };
     const apps = resolve("catalogs");
     if (existsSync(apps)) {

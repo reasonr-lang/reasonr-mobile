@@ -1,7 +1,7 @@
 // The primitives of reports on the phone (plan 0047): charts, the funnel,
 // the pivot table, the period and the download.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import { primitives } from "@tycheg/reasonr-std-mobile";
+import { primitives } from "@reasonr/std-mobile";
 import { num, pivot, presets } from "../src/analytics";
 import { rr, Screen } from "./helpers";
 

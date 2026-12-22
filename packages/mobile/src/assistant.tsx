@@ -4,7 +4,7 @@
 // The labels are the UI tests' (assistant:open, assistant:input, …).
 import { useState } from "react";
 import { Linking, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { useAssistant, useT, type Api } from "@tycheg/reasonr-core";
+import { useAssistant, useT, type Api } from "@reasonr/core";
 import { labelProps } from "./host";
 import { tokens } from "./theme";
 

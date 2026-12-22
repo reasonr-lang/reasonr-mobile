@@ -14,7 +14,9 @@
 //   ids, target, zone, hasInput, setInput, receipts, value — the core's hooks.
 // Each open is a generation: an answer to a request of an earlier one is
 // not the new page's.
-import type { Session, Value } from "@tycheg/reasonr-core";
+import { commandDone, type Session, type Value } from "@reasonr/core";
+import { showHints } from "./hints";
+import { forgetTours } from "./tours";
 
 /** A page the driver opened: the app's props. */
 export interface TestPage {
@@ -41,6 +43,8 @@ interface Hooks {
   zone?: string;
   /** A test drives the app: the device's own actions wait (drivenByTest). */
   driven?: boolean;
+  /** The driver plays the tours (--tours): they start by themselves (toursStartThemselves). */
+  tours?: boolean;
 }
 
 function hooks(): Hooks {
@@ -113,13 +117,15 @@ export function startBridge(url: string, show: (p: TestPage | null) => void): ()
     switch (c.op) {
       case "reset":
         gen++;
+        forgetTours();
+        showHints(false);
         (globalThis as unknown as { __reasonr?: Hooks }).__reasonr = { inputs: {}, values: {}, driven: true };
         show(null);
         return gen;
       case "open": {
         gen++;
         // The screen keeps the zone of the test's user, set before it opens.
-        (globalThis as unknown as { __reasonr?: Hooks }).__reasonr = { inputs: {}, values: {}, driven: true, zone: h.zone };
+        (globalThis as unknown as { __reasonr?: Hooks }).__reasonr = { inputs: {}, values: {}, driven: true, zone: h.zone, tours: h.tours };
         const { app, start } = parsePath(String(a.path));
         show({ gen, base: String(a.base), app, session: a.session as Session, start });
         return gen;
@@ -132,6 +138,13 @@ export function startBridge(url: string, show: (p: TestPage | null) => void): ()
         return null;
       case "zone":
         h.zone = String(a.zone);
+        return null;
+      case "tours":
+        h.tours = a.on === true;
+        return null;
+      case "command":
+        // A tour's step whose inputs a person fills: its command taken as run (compiler plan 0059).
+        commandDone({ app: String(a.app), screen: String(a.screen), node: Number(a.node) });
         return null;
       case "hasInput":
         return !!h.inputs[String(a.label)];

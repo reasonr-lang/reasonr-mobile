@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 )
@@ -218,9 +217,3 @@ func (r response) Body() ([]byte, error) { return []byte(r.e.Body), nil }
 // emulator's loopback is forwarded to the machine's (adb reverse), the
 // simulator shares it.
 func local(port int) string { return fmt.Sprintf("http://localhost:%d", port) }
-
-// portOf is the port of an address.
-func portOf(url string) string {
-	url = strings.TrimSuffix(url, "/")
-	return url[strings.LastIndex(url, ":")+1:]
-}
