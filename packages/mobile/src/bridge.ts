@@ -37,6 +37,8 @@ interface Hooks {
   inputs: Record<string, (v: unknown) => void>;
   receipts?: { kind: string; name: string }[];
   values?: Record<string, string>;
+  /** The holders on the screen by their labels (compiler plan 0067): what each holds. */
+  holders?: Record<string, string[]>;
   ids?: string[];
   target?: unknown;
   /** The zone of the user a test plays: the app sends it as the device's. */
@@ -155,6 +157,11 @@ export function startBridge(url: string, show: (p: TestPage | null) => void): ()
         return Array.isArray(h.receipts) ? h.receipts.map((r) => r.kind + ":" + r.name) : null;
       case "value":
         return h.values?.[String(a.label)] ?? "";
+      case "holders": {
+        // The holders of a label: the controls a UI test presses to reach it.
+        const want = String(a.label);
+        return Object.entries(h.holders ?? {}).filter(([, held]) => held.includes(want)).map(([id]) => id);
+      }
       default:
         throw new Error("no op " + c.op);
     }
@@ -183,6 +190,13 @@ export function startBridge(url: string, show: (p: TestPage | null) => void): ()
     globalThis.fetch = fetch0;
     if (handler) eu?.setGlobalHandler(handler);
   };
+}
+
+/** recordHolder keeps what a holder holds where the bridge reads it (test mode only). */
+export function recordHolder(id: string, labels: string[]): void {
+  const h = (globalThis as unknown as { __reasonr?: Hooks }).__reasonr;
+  if (!h) return;
+  (h.holders ??= {})[id] = labels;
 }
 
 /** recordValue keeps a label's value where the bridge reads it (test mode only). */

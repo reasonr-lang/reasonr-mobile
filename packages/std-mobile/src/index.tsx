@@ -4,8 +4,8 @@
 // on its elements with labelProps. A standard primitive it lacks shows as
 // the runtime's automatic UI; the platform's check lists it (implemented).
 import { useState, type ReactNode } from "react";
-import { Modal, Pressable, Switch, Text, TextInput as RNTextInput, View } from "react-native";
-import { drivenByTest, labelProps, tokens, useLabel, useScreen, useT, type Item, type Page, type Registry, type RowItem } from "@reasonr/mobile";
+import { Modal, Pressable, ScrollView, Switch, Text, TextInput as RNTextInput, View } from "react-native";
+import { drivenByTest, labelProps, tokens, useLabel, useScreen, useT, type Item, type Page, type Registry, type RowItem, type SectionFrame } from "@reasonr/mobile";
 import { analytics } from "./analytics";
 import { more } from "./more";
 
@@ -78,6 +78,51 @@ function Section(p: Any) {
     <View {...labelProps(p.rr?.root)} style={{ gap: 8, marginVertical: 6 }}>
       {p.caption ? <Text style={{ fontSize: 16, fontWeight: "600" }}>{p.caption}</Text> : null}
       {boxed(p.children)}
+    </View>
+  );
+}
+
+/**
+ * More: the secondary actions behind "⋯" (compiler plan 0067). The list
+ * stays mounted once rendered, so a dialog an action opens is not lost;
+ * the button holds the actions' labels.
+ */
+function More(p: Any) {
+  const [open, setOpen] = useState(false);
+  const t = useT();
+  const list = (p.children ?? []) as Item[];
+  if (!list.length) return null;
+  return (
+    <View>
+      <Pressable {...labelProps(p.rr?.holds?.(list))} accessibilityRole="button" accessibilityHint={t("moreActions")} onPress={() => setOpen(!open)}
+        style={{ borderWidth: 1, borderColor: tokens.line, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14, alignSelf: "flex-start" }}>
+        <Text style={{ color: tokens.text, fontSize: 18 }}>⋯</Text>
+      </Pressable>
+      <View style={open ? { gap: 6, marginTop: 6 } : { display: "none" }}>{list.map((it) => <View key={it.key}>{it.node}</View>)}</View>
+    </View>
+  );
+}
+
+/**
+ * SectionTabs: a section's frame on a phone (compiler plan 0066) — its
+ * title, its members as a row of links that scrolls, then the member.
+ */
+function SectionTabs(p: Any) {
+  const section = p.section as SectionFrame;
+  return (
+    <View {...labelProps(p.rr?.root)} style={{ gap: 10 }}>
+      {section.title ? <Text style={{ fontSize: 20, fontWeight: "600" }}>{section.title}</Text> : null}
+      {section.members.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          {section.members.map((m) => (
+            <Pressable key={m.screen} {...labelProps(m.rr)} accessibilityRole="link" accessibilityState={{ selected: m.current }} onPress={m.go}
+              style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, backgroundColor: m.current ? tokens.accent : tokens.card }}>
+              <Text style={{ color: m.current ? "#fff" : tokens.text }}>{m.title}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+      {((p.children ?? []) as Item[]).map((it) => <View key={it.key}>{it.node}</View>)}
     </View>
   );
 }
@@ -337,7 +382,7 @@ function Select({ value, onChange, type, rr, error }: Any) {
 
 /** The standard primitives the mobile catalog implements. */
 export const primitives: Registry = {
-  Menu, Stack, Row, Section, Link, Toolbar: Row,
+  Menu, Stack, Row, Section, Link, Toolbar: Row, More, SectionTabs,
   Table, List, Card,
   Text: TextView, Tag, DateTime, StateBadge: Tag, Items, Fields,
   Form, Edit, Confirm, Button,

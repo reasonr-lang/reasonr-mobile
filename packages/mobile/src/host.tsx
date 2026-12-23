@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { setHost, useLabel, type Attrs, type Host, type Item, type Node, type RR, type Value } from "@reasonr/core";
-import { recordValue } from "./bridge";
+import { recordHolder, recordValue } from "./bridge";
 import { Hint } from "./hints";
 import { tokens } from "./theme";
 
@@ -92,9 +92,29 @@ export function setSaveFile(s: SaveFile | null) {
 }
 
 /** The phone's host; the runtime sets it as the default on import. */
+/**
+ * holds labels a control that hides others (compiler plan 0067): its
+ * testID names it, and the bridge tells the driver what it holds.
+ */
+function holds(labels: string[]): Attrs {
+  let h = 0;
+  for (const c of labels.join(" ")) h = (h * 31 + c.charCodeAt(0)) | 0;
+  const id = "holds:" + (h >>> 0).toString(36);
+  recordHolder(id, labels);
+  return { testID: id, accessibilityLabel: id };
+}
+
+/** calls labels a control that calls a primitive's command: the values it passes in its testID. */
+function calls(rr: string, values?: Record<string, Value>): Attrs {
+  const id = values ? rr + "|" + JSON.stringify(values) : rr;
+  return { testID: id, accessibilityLabel: id };
+}
+
 export const mobileHost: Host = {
   label,
   inputLabel: (rr) => label(rr),
+  holds,
+  calls,
   Box,
   Link,
   Auto,

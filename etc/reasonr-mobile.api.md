@@ -62,7 +62,7 @@ export function LessonMode(input: AppProps & {
     engine: string;
 }): JSX.Element;
 
-// @public
+// @public (undocumented)
 export const mobileHost: Host;
 
 // @public

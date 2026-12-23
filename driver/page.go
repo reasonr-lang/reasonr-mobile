@@ -110,11 +110,45 @@ func (p *page) elements(l places.Loc) []string {
 			in = els[len(els)-1]
 		}
 	}
-	els, err := p.d.a.byLabel(in, l.Label)
+	if l.Holds != "" {
+		// A holder of the label (compiler plan 0067): the app's bridge says
+		// which of its controls hold it.
+		var ids []string
+		if err := p.d.b.call("holders", map[string]any{"label": l.Holds}, p.d.timeout, &ids); err != nil {
+			return nil
+		}
+		var out []string
+		for _, id := range ids {
+			els, err := p.d.a.byLabel(in, id)
+			if err == nil {
+				out = append(out, els...)
+			}
+		}
+		return p.shown(l, out)
+	}
+	label := l.Label
+	if l.Values != "" {
+		label += "|" + l.Values // a control that calls a command: its values in its testID
+	}
+	els, err := p.d.a.byLabel(in, label)
 	if err != nil {
 		return nil
 	}
-	return els
+	return p.shown(l, els)
+}
+
+// shown keeps the elements on the screen when the location asks for them only.
+func (p *page) shown(l places.Loc, els []string) []string {
+	if !l.Visible {
+		return els
+	}
+	var out []string
+	for _, el := range els {
+		if p.d.a.displayed(el) {
+			out = append(out, el)
+		}
+	}
+	return out
 }
 
 // element is the location's element: the first, or the last.

@@ -66,7 +66,8 @@ func (e *Engine) Flags(fl *flag.FlagSet) {
 	e.common = map[string]func() string{}
 	for _, f := range []struct{ name, def, usage string }{
 		{"place", "", "--driver web, mobile: steps go only through this place, for example Admin.AdminOrder:Order.Cancel"},
-		{"navigate", "url", "--driver web, mobile: reach a screen by address (url) or from the menu (path)"},
+		{"navigate", "path", "--driver web, mobile: walk to a screen from the app's start (path) or open it by address (url, as --direct)"},
+		{"direct", "false", "--driver web, mobile: open a place's screen by its address, not by walking to it from the app's start: quicker, no transition covered (compiler plan 0067)"},
 		{"artifacts", "", "--driver web, mobile: the directory of failure screenshots"},
 		{"timeout", "10s", "--driver web, mobile: waiting for an element"},
 		{"tours", "false", "--driver web, mobile: play every tour of the model's apps instead of the tests: each step's text shows, Next leads on, a step that acts runs its command (compiler plan 0059)"},
@@ -120,11 +121,11 @@ func (e *Engine) Model(ctx context.Context, m *reasonr.Model, model, engineURL s
 	}
 	r := &places.Runner{
 		URL: engineURL, API: api, Model: model, Schema: m.Schema(), UI: ui, Platform: "mobile",
-		Place: e.common["place"](), Navigate: e.common["navigate"]() == "path", Artifacts: e.common["artifacts"](),
+		Place: e.common["place"](), Direct: e.common["direct"]() == "true" || e.common["navigate"]() == "url", Artifacts: e.common["artifacts"](),
 		Timeout: timeout, Open: e.d.open,
 	}
 	r.Start()
-	return kind.TestRuns{New: r.NewRunDriver, Runs: r.Runs, Uncovered: r.Uncovered}, nil
+	return kind.TestRuns{New: r.NewRunDriver, Runs: r.Runs, Uncovered: r.Uncovered, Reruns: r.Reruns}, nil
 }
 
 func (e *Engine) Close() {
