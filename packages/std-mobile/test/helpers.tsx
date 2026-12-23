@@ -13,6 +13,8 @@ export function rr(place: string): RR {
     input: (f) => l("input:" + place + "." + f),
     result: (v) => l("result:" + place, v),
     item: (row) => l("item:" + place + ":" + String((row as { id?: string }).id ?? "")),
+    holds: (items) => mobileHost.holds!(items.flatMap((it) => it.labels ?? [])),
+    calls: (param, row, values) => mobileHost.calls!("call:" + place + "." + param + (row === undefined ? "" : ":" + String((row as { id?: string }).id ?? "")), values as never),
   };
 }
 

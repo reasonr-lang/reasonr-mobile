@@ -221,7 +221,7 @@ function Search(p: Any & { find(text: string): Promise<Any[]>; onFocus: boolean;
 }
 
 function EntityPicker(p: Any) {
-  return <Search {...p} find={p.search} onFocus multiple={Array.isArray(p.value) || /^set</.test(String(p.type))} />;
+  return <Search {...p} find={p.search} onFocus multiple={Array.isArray(p.value) || /^(set|list)</.test(String(p.type))} />;
 }
 
 function SuggestInput(p: Any) {

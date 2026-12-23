@@ -78,7 +78,14 @@ function build(platform, out) {
     console.error("reasonr-mobile build: --platform android or ios");
     process.exit(2);
   }
-  if (!existsSync(platform) && step("npx", ["expo", "prebuild", "--platform", platform, "--no-install"], { CI: "1" }) !== 0) process.exit(1);
+  if (!existsSync(platform)) {
+    // Prebuild rewrites the project's scripts for its own commands: the
+    // project's package.json stays the project's.
+    const pkg = readFileSync("package.json", "utf8");
+    const code = step("npx", ["expo", "prebuild", "--platform", platform, "--no-install"], { CI: "1" });
+    writeFileSync("package.json", pkg);
+    if (code !== 0) process.exit(1);
+  }
   mkdirSync(resolve(out, ".."), { recursive: true });
   if (platform === "android") {
     localHTTP();
