@@ -7,3 +7,4 @@ ios/
 build/
 .api/
 coverage/
+npm-check.tarballs/
