@@ -125,4 +125,14 @@ export const mobileHost: Host = {
   },
 };
 
+// A read-only input (compiler plan 0068): it takes no touches. Assigned:
+// the core before that release has no such field.
+Object.assign(mobileHost, {
+  ReadOnly: ({ children }: { children?: ReactNode }) => (
+    <View pointerEvents="none" style={{ opacity: 0.6 }}>
+      {children}
+    </View>
+  ),
+});
+
 setHost(mobileHost);

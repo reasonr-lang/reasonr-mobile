@@ -95,7 +95,7 @@ func (e *Engine) Model(ctx context.Context, m *reasonr.Model, model, engineURL s
 	}
 	if e.d == nil {
 		if e.d, err = e.start(ctx, timeout); err != nil {
-			return kind.TestRuns{}, err
+			return kind.TestRuns{}, noStand{err}
 		}
 	}
 	if err := e.d.reach(engineURL); err != nil {
@@ -352,3 +352,12 @@ func Install(platform string, out io.Writer) error {
 	fmt.Fprintf(out, "Appium %s with %s\n", AppiumVersion, strings.Join(drivers, ", "))
 	return nil
 }
+
+// noStand is an error of a device that is not there (no Appium, no
+// emulator or simulator, no app build): the engine reports the tests as not
+// run on the phone instead of failing the run (compiler plan 0068).
+type noStand struct{ err error }
+
+func (e noStand) Error() string { return e.err.Error() }
+func (e noStand) Unwrap() error { return e.err }
+func (noStand) NoStand() bool   { return true }
