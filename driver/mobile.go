@@ -12,6 +12,7 @@ package mobile
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -21,6 +22,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -136,6 +138,46 @@ func (e *Engine) Close() {
 	}
 }
 
+// newestIOS is the newest iOS runtime in simctl's list of runtimes (JSON),
+// or "" when there is none.
+func newestIOS(list []byte) string {
+	var l struct {
+		Runtimes []struct {
+			Platform    string `json:"platform"`
+			Version     string `json:"version"`
+			IsAvailable bool   `json:"isAvailable"`
+		} `json:"runtimes"`
+	}
+	if json.Unmarshal(list, &l) != nil {
+		return ""
+	}
+	newest := ""
+	for _, r := range l.Runtimes {
+		if r.Platform == "iOS" && r.IsAvailable && (newest == "" || olderVersion(newest, r.Version)) {
+			newest = r.Version
+		}
+	}
+	return newest
+}
+
+// olderVersion: a is a version before b (27.2 before 27.10).
+func olderVersion(a, b string) bool {
+	x, y := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < max(len(x), len(y)); i++ {
+		var m, n int
+		if i < len(x) {
+			m, _ = strconv.Atoi(x[i])
+		}
+		if i < len(y) {
+			n, _ = strconv.Atoi(y[i])
+		}
+		if m != n {
+			return m < n
+		}
+	}
+	return false
+}
+
 // start opens the device: the Appium server and its session with the app
 // installed, the test bridge, the deep link that hands the app to it.
 func (e *Engine) start(ctx context.Context, timeout time.Duration) (*device, error) {
@@ -164,6 +206,13 @@ func (e *Engine) start(ctx context.Context, timeout time.Duration) (*device, err
 		caps["platformName"] = "iOS"
 		caps["appium:automationName"] = "XCUITest"
 		caps["appium:deviceName"] = "iPhone 17"
+		// Appium asks for the SDK's version, which a new Xcode has before
+		// its simulator's runtime is downloaded: the newest one there is.
+		if out, err := exec.Command("xcrun", "simctl", "list", "runtimes", "-j", "available").Output(); err == nil {
+			if v := newestIOS(out); v != "" {
+				caps["appium:platformVersion"] = v
+			}
+		}
 		// A simulator's first boot on a fresh machine (a CI runner) takes
 		// longer than Appium's two minutes.
 		caps["appium:simulatorStartupTimeout"] = 600000
