@@ -5,8 +5,6 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-  schedule:
-    - cron: "57 2 * * *" # the emulator nightly, whatever changed
 
 jobs:
   test:
@@ -39,35 +37,10 @@ jobs:
           app-key: ${{ secrets.RELEASE_APP_KEY }}
 
   # The template's tests through the runtime's app on an Android emulator
-  # (compiler plan 0044, M5): the driver of this checkout, linked into a
-  # reasonrd of the released engine.
-  # The emulator runs when the phone's code changed since the last release
-  # (the app, the packages, the driver, this workflow), nightly and by
-  # hand (compiler plan 0061, C5): its six minutes leave a candidate's path
-  # otherwise.
-  changes:
-    runs-on: ubuntu-latest
-    outputs:
-      mobile: ${{ steps.diff.outputs.mobile }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - id: diff
-        run: |
-          if [ "${{ github.event_name }}" = schedule ] || [ "${{ github.event_name }}" = workflow_dispatch ]; then
-            echo mobile=true >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-rc.*' HEAD^ 2>/dev/null || true)
-          if [ -z "$last" ] || ! git diff --quiet "$last" HEAD -- app packages driver .github; then
-            echo mobile=true >> "$GITHUB_OUTPUT"
-          else
-            echo mobile=false >> "$GITHUB_OUTPUT"
-          fi
-
+  # (compiler plan 0044, M5), by hand only: a release runs them on the Mac
+  # (make android) when the phone's code changed since the last release.
   android:
-    needs: changes
-    if: needs.changes.outputs.mobile == 'true'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
