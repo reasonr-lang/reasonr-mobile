@@ -1,15 +1,15 @@
 {
   "name": "@reasonr/mobile-app",
   "private": true,
-  "version": "0.8.2",
+  "version": "0.8.3",
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android"
   },
   "dependencies": {
-    "@reasonr/mobile": "0.8.2",
-    "@reasonr/std-mobile": "0.8.2",
+    "@reasonr/mobile": "0.8.3",
+    "@reasonr/std-mobile": "0.8.3",
     "expo": "~58.1.3",
     "expo-crypto": "~58.0.9",
     "expo-status-bar": "~58.0.6",
